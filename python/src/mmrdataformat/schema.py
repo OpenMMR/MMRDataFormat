@@ -350,3 +350,11 @@ def _walk_table(schema, spec, v, path, errs, dims, dec):
         if c.path not in out and c.default is not None and rows[0] is not None:
             out[c.path] = _column_default(c, rows[0])
     return out
+
+
+def bundled_schema(format, version):
+    """A schema bundled with this package, e.g. bundled_schema("mmr-measurement", "0.3"); the same files as in
+    schema/ of the MMRDataFormat repository."""
+    from importlib import resources
+    text = resources.files("mmrdataformat").joinpath("schemas", f"{format}-{version}.toml").read_text(encoding="utf-8")
+    return parse_schema(text)

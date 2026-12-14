@@ -13,4 +13,4 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install "./python[test]"
       - run: pytest -q python/tests
-      - run: mmrformat validate examples/*.mmr examples/*.coils.toml
+      - run: mmrdataformat validate examples/*.mmr examples/*.coils.toml

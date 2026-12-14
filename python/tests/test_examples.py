@@ -7,7 +7,7 @@ import h5py
 import numpy as np
 import pytest
 
-import mmrformat as mf
+import mmrdataformat as mdf
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "examples" / "torsion-array4.mmr"
@@ -15,24 +15,24 @@ SCHEMA = ROOT / "schema" / "mmr-measurement-0.3.toml"
 
 
 def test_example_valid():
-    assert mf.validate(EXAMPLE) == []
-    assert mf.validate(EXAMPLE, mf.load_schema(SCHEMA)) == []
+    assert mdf.validate(EXAMPLE) == []
+    assert mdf.validate(EXAMPLE, mdf.load_schema(SCHEMA)) == []
 
 
 def test_embedded_schema_is_published_schema():
-    assert mf.embedded_schema(EXAMPLE).text == SCHEMA.read_text(encoding="utf-8")
+    assert mdf.embedded_schema(EXAMPLE).text == SCHEMA.read_text(encoding="utf-8")
 
 
 def test_decoded_values():
-    f = mf.read(EXAMPLE)
+    f = mdf.read(EXAMPLE)
     assert f.format == "mmr-measurement" and f.version[:2] == (0, 3)
-    assert isinstance(mf.get(f.tree, "/measurement/id"), uuid.UUID)
-    assert isinstance(mf.get(f.tree, "/measurement/start"), datetime)
-    assert mf.get(f.tree, "/setup/@id") == "array4"
-    data = mf.get(f.tree, "/rx/data/f")                 # [S, C, F] in the specification
-    frames = mf.get(f.tree, "/rx/frames")
-    assert data.shape[0] == len(frames["frame"]) and data.shape[1] == len(mf.get(f.tree, "/setup/rxChannels/id"))
-    assert isinstance(mf.get(f.tree, "/setup/fieldSystems/plain"), dict)   # toml decoded
+    assert isinstance(mdf.get(f.tree, "/measurement/id"), uuid.UUID)
+    assert isinstance(mdf.get(f.tree, "/measurement/start"), datetime)
+    assert mdf.get(f.tree, "/setup/@id") == "array4"
+    data = mdf.get(f.tree, "/rx/data/f")                 # [S, C, F] in the specification
+    frames = mdf.get(f.tree, "/rx/frames")
+    assert data.shape[0] == len(frames["frame"]) and data.shape[1] == len(mdf.get(f.tree, "/setup/rxChannels/id"))
+    assert isinstance(mdf.get(f.tree, "/setup/fieldSystems/plain"), dict)   # toml decoded
 
 
 @pytest.fixture
@@ -43,7 +43,7 @@ def copy(tmp_path):
 
 
 def problems(p):
-    return mf.validate(p)
+    return mdf.validate(p)
 
 
 def test_missing_required(copy):
@@ -93,7 +93,7 @@ def test_wrong_format(copy):
 def test_unknown_nodes_kept(copy):
     with h5py.File(copy, "r+") as f:
         f["extra/value"] = np.arange(3)
-    r = mf.read(copy)
+    r = mdf.read(copy)
     assert "/extra" in r.unknown and r.problems == []
 
 

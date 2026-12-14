@@ -5,21 +5,19 @@ may be written as an array of inline tables (one per row); it is turned into col
 Julia order: the innermost list runs over the first dimension (a list of [x, y, z] points is a [3, N] array).
 """
 import tomllib
-from importlib import resources
 from pathlib import Path
 
 import numpy as np
 
 from .read import FormatError, read
-from .schema import _instances, _version, check_tree, parse_schema
+from .schema import _instances, _version, bundled_schema, check_tree
 
 FORMAT = "mmr-coils"
 
 
 def schema(version="0.1"):
     """The coil schema bundled with this package."""
-    text = resources.files("mmrformat").joinpath("schemas", f"{FORMAT}-{version}.toml").read_text(encoding="utf-8")
-    return parse_schema(text)
+    return bundled_schema(FORMAT, version)
 
 
 def _rows_to_columns(s, tree):

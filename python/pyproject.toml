@@ -3,7 +3,7 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mmrformat"
+name = "mmr-data-format"
 version = "0.1.0"
 description = "Reader and validator for the MMR Data Format"
 readme = "README.md"
@@ -16,7 +16,7 @@ fields = ["magpylib>=5", "scipy"]
 test = ["pytest", "magpylib>=5", "scipy"]
 
 [tool.setuptools.package-data]
-mmrformat = ["schemas/*.toml"]
+mmrdataformat = ["schemas/*.toml"]
 
 [project.scripts]
-mmrformat = "mmrformat.__main__:main"
+mmrdataformat = "mmrdataformat.__main__:main"

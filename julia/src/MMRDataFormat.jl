@@ -1,16 +1,16 @@
 """
-    MMRFormat
+    MMRDataFormat
 
 Reader and validator for the MMR Data Format, with HDF5.jl only. Files are read into a tree of plain
 values and checked against a schema in the language `mmr-schema/1` (by default the one embedded in the
 file). A tree is a Dict per HDF5 group (attributes under `"@name"`), the decoded value per dataset, and a
 Dict of columns per table. Arrays keep the shapes of the specification (Julia order).
 """
-module MMRFormat
+module MMRDataFormat
 
 using Dates, HDF5, TOML, UUIDs
 
-export FileSchema, loadSchema, embeddedSchema, readFile, validate, checkTree, getpath, coilSchema, readCoils
+export schemaPath, FileSchema, loadSchema, embeddedSchema, readFile, validate, checkTree, getpath, coilSchema, readCoils
 
 const SCHEMA_LANGUAGE = "mmr-schema/1"
 const SCHEMA_KINDS = (:group, :dataset, :attribute, :table)
@@ -355,8 +355,16 @@ end
 
 # ---------------------------------------------------------------- coil systems
 
+"""
+    schemaPath(format, version) -> String
+
+Path of a schema bundled with this package, e.g. `schemaPath("mmr-measurement", "0.3")`; the same files as in
+`schema/` of the MMRDataFormat repository.
+"""
+schemaPath(format::AbstractString, version) = joinpath(@__DIR__, "..", "schemas", "$format-$version.toml")
+
 "The coil schema (format `mmr-coils`) bundled with this package."
-coilSchema(version = "0.1") = loadSchema(joinpath(@__DIR__, "..", "schemas", "mmr-coils-$version.toml"))
+coilSchema(version = "0.1") = loadSchema(schemaPath("mmr-coils", version))
 
 # TOML lists as arrays in Julia order: the innermost list runs over the first dimension.
 tomlArray(v::AbstractVector) =
