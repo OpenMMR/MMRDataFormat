@@ -92,7 +92,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 | `fNat_Hz` | `float64` | [R] | yes | Natural frequency. |
 | `fInst_Hz` | `float64` | [R] | no, default NaN | Instantaneous frequency (large amplitudes lower it); NaN if not estimated. |
 | `lambda_per_s` | `float64` | [R] | no, default NaN | Decay rate of the amplitude; NaN if not estimated. |
-| `amplitude` | `float64` | [R] | no, default NaN | Amplitude of the modal coordinate, in the unit of the mode (rad or m); NaN if not estimated. |
+| `amplitude` | `float64` | [R] | no, default NaN | Amplitude of the modal coordinate, in the unit of the mode; NaN if not estimated. |
 | `cov` | `float64` | [3, 3, R] | no, default NaN (all entries) | Covariance of (fNat_Hz, lambda_per_s, amplitude); NaN if not estimated. |
 | `flags` | `string` | [R] | no, default empty | E.g. lowSNR, notConverged, outsideBand. |
 

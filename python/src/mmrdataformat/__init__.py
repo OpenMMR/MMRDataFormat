@@ -1,8 +1,8 @@
 """Reader and validator for the MMR Data Format (h5py only)."""
 from .read import File, FormatError, embedded_schema, get, raw_tree, read, validate
 from . import coils
-from .schema import LANGUAGE, Schema, SchemaError, bundled_schema, check_tree, load_schema, parse_schema
+from .schema import LANGUAGE, Schema, SchemaError, bundled_profile, bundled_schema, check_tree, load_schema, parse_schema
 
-__all__ = ["coils", "File", "FormatError", "LANGUAGE", "Schema", "SchemaError", "bundled_schema", "check_tree", "embedded_schema", "get",
+__all__ = ["coils", "File", "FormatError", "LANGUAGE", "Schema", "SchemaError", "bundled_profile", "bundled_schema", "check_tree", "embedded_schema", "get",
            "load_schema", "parse_schema", "raw_tree", "read", "validate"]
 __version__ = "0.1.0"

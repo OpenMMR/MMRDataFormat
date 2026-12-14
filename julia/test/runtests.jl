@@ -90,3 +90,70 @@ end
     @test read(joinpath(ROOT, "schema", replace(f, ".toml" => ".md")), String) == schemaMarkdown(loadSchema(schemaPath(format, version)))
   end
 end
+
+@testset "profiles" begin
+  core = FileSchema("""
+    schema = "mmr-schema/1"
+    format = "test-core"
+    version = "0.3"
+    [[node]]
+    path = "/things"
+    kind = "group"
+    [[node]]
+    path = "/things/{thing}"
+    kind = "group"
+    [[node]]
+    path = "/things/{thing}/pose_m"
+    shape = ["3"]
+    [[node]]
+    path = "/things/{thing}/design"
+    kind = "group"
+    profile = true
+    [[node]]
+    path = "/things/{thing}/design@profile"
+    dtype = "string"
+    [[node]]
+    path = "/things/{thing}/design@profileVersion"
+    dtype = "string"
+    """)
+  prof = FileSchema("""
+    schema = "mmr-schema/1"
+    format = "mmr-profile-spring"
+    version = "0.1"
+    [dimensions]
+    N = "coefficients"
+    [[node]]
+    path = "/stiffness_Npm"
+    [[node]]
+    path = "/coefficients"
+    shape = ["N"]
+    [[node]]
+    path = "/linear"
+    dtype = "bool"
+    default = true
+    """)
+  profiles(name, ver) = name == "spring" && ver == "0.1" ? prof : nothing
+  thing(d) = Dict{String,Any}("things" => Dict{String,Any}("a" => Dict{String,Any}("pose_m" => [0.0, 0.0, 1.0], "design" => d)))
+  good = Dict{String,Any}("@profile" => "spring", "@profileVersion" => "0.1", "stiffness_Npm" => 2.5, "coefficients" => [1.0, 2.0])
+  used = Set{Tuple{String,String}}()
+  t, errs, unknown = checkTree(core, thing(good); decode = true, profiles, used)
+  @test isempty(errs) && isempty(unknown) && used == Set([("spring", "0.1")])
+  @test t["things"]["a"]["design"]["linear"] === true                          # profile default
+  # errors carry the full path
+  _, errs, _ = checkTree(core, thing(merge(good, Dict("stiffness_Npm" => "stiff"))); profiles)
+  @test any(startswith("/things/a/design/stiffness_Npm: expected numbers"), errs)
+  _, errs, _ = checkTree(core, thing(delete!(copy(good), "coefficients")); profiles)
+  @test any(==("/things/a/design/coefficients: required, missing"), errs)
+  # an unknown profile is kept unchecked and reported as unknown
+  t, errs, unknown = checkTree(core, thing(merge(good, Dict("@profile" => "other"))); profiles)
+  @test isempty(errs) && unknown == ["/things/a/design (profile other 0.1)"] && t["things"]["a"]["design"]["stiffness_Npm"] == 2.5
+  # written files carry the profile schema and read back without the bundled one
+  path = writeSchemaFile(tempname() * ".h5", core, thing(good); profiles)
+  @test HDF5.h5open(f -> read(f, "profileSchemas/spring-0.1"), path) == prof.text
+  r = readFile(path)
+  @test isempty(r.problems) && r.tree["things"]["a"]["design"]["coefficients"] == [1.0, 2.0]
+  @test r.tree["things"]["a"]["design"]["linear"] === true
+  @test !haskey(r.tree, "profileSchemas")
+  @test_throws ArgumentError FileSchema(replace(core.text, "path = \"/things/{thing}/pose_m\"" => "path = \"/things/{thing}/pose_m\"\nprofile = true"))
+  @test occursin("Profile mount point", schemaMarkdown(core))
+end

@@ -1,0 +1,204 @@
+schema = "mmr-schema/1"
+format = "mmr-profile-mmr"
+version = "0.1"
+title = "Sensor profile mmr: magneto-mechanical resonators"
+doc = """
+The design of a magneto-mechanical resonator (MMR): rigid moving bodies carrying magnets, magnets fixed to
+the housing, and the shapes of the modes, all in the sensor frame. Covers torsional MMRs (mode type
+torsion) and cantilever MMRs such as SMOL (mode type bending, shapes with translation and rotation).
+
+Mounted at /scene/sensors/{sensor}/design of a measurement file (@profile = "mmr"); paths here are relative
+to it. The modes themselves (type, unit, nominal frequency) and their parameters are part of the measurement
+format; this profile adds the parameter names c (magnetic share of the stiffness) and k_per_unit2 (quadratic
+damping coefficient, with the quadratic damping law)."""
+
+[[node]]
+path = "/bodies"
+kind = "group"
+doc = "Moving bodies, named by id."
+
+[[node]]
+path = "/bodies/{body}"
+kind = "group"
+doc = "A rigid moving body: either a magnet (shape and remanence) or a given moment and inertia."
+
+[[node]]
+path = "/bodies/{body}@order"
+dtype = "int64"
+required = false
+doc = "Position in the list (from 0); without it, the order of the names."
+
+[[node]]
+path = "/bodies/{body}/position_m"
+shape = ["3"]
+default = [0.0, 0.0, 0.0]
+doc = "Origin of the body in the sensor frame."
+
+[[node]]
+path = "/bodies/{body}/u"
+shape = ["3"]
+default = [1.0, 0.0, 0.0]
+doc = "First axis of the body frame in the sensor frame."
+
+[[node]]
+path = "/bodies/{body}/v"
+shape = ["3"]
+default = [0.0, 1.0, 0.0]
+doc = "Second axis of the body frame in the sensor frame."
+
+[[node]]
+path = "/bodies/{body}/magnet"
+kind = "group"
+required = false
+doc = "The body's magnet; without it, moment_Am2 and inertia_kgm2 are given."
+
+[[node]]
+path = "/bodies/{body}/magnet@shape"
+enum = ["sphere", "cylinder", "cube", "ring"]
+
+[[node]]
+path = "/bodies/{body}/magnet/diameter_m"
+required = false
+doc = "Sphere, cylinder."
+
+[[node]]
+path = "/bodies/{body}/magnet/height_m"
+required = false
+doc = "Cylinder, ring."
+
+[[node]]
+path = "/bodies/{body}/magnet/edge_m"
+required = false
+doc = "Cube."
+
+[[node]]
+path = "/bodies/{body}/magnet/outerDiameter_m"
+required = false
+doc = "Ring."
+
+[[node]]
+path = "/bodies/{body}/magnet/innerDiameter_m"
+required = false
+doc = "Ring."
+
+[[node]]
+path = "/bodies/{body}/magnet/Br_T"
+doc = "Remanence."
+
+[[node]]
+path = "/bodies/{body}/magnet/direction"
+shape = ["3"]
+default = [1.0, 0.0, 0.0]
+doc = "Direction of magnetisation in the body frame (unit vector)."
+
+[[node]]
+path = "/bodies/{body}/magnet/mass_kg"
+
+[[node]]
+path = "/bodies/{body}/moment_Am2"
+shape = ["3"]
+required = false
+doc = "Magnetic moment in the body frame (bodies without a magnet)."
+
+[[node]]
+path = "/bodies/{body}/inertia_kgm2"
+shape = ["3", "3"]
+required = false
+doc = "Inertia tensor about the body origin (bodies without a magnet)."
+
+[[node]]
+path = "/bodies/{body}/extraInertia_kgm2"
+shape = ["3", "3"]
+required = false
+doc = "Inertia in addition to the magnet's (holder, glue)."
+
+[[node]]
+path = "/fixed"
+kind = "group"
+required = false
+doc = "Magnets fixed to the sensor housing, named by id (same nodes as a body's magnet, plus its pose)."
+
+[[node]]
+path = "/fixed/{magnet}"
+kind = "group"
+
+[[node]]
+path = "/fixed/{magnet}@order"
+dtype = "int64"
+required = false
+doc = "Position in the list (from 0); without it, the order of the names."
+
+[[node]]
+path = "/fixed/{magnet}@shape"
+enum = ["sphere", "cylinder", "cube", "ring"]
+
+[[node]]
+path = "/fixed/{magnet}/diameter_m"
+required = false
+
+[[node]]
+path = "/fixed/{magnet}/height_m"
+required = false
+
+[[node]]
+path = "/fixed/{magnet}/edge_m"
+required = false
+
+[[node]]
+path = "/fixed/{magnet}/outerDiameter_m"
+required = false
+
+[[node]]
+path = "/fixed/{magnet}/innerDiameter_m"
+required = false
+
+[[node]]
+path = "/fixed/{magnet}/Br_T"
+
+[[node]]
+path = "/fixed/{magnet}/direction"
+shape = ["3"]
+default = [1.0, 0.0, 0.0]
+
+[[node]]
+path = "/fixed/{magnet}/mass_kg"
+
+[[node]]
+path = "/fixed/{magnet}/position_m"
+shape = ["3"]
+default = [0.0, 0.0, 0.0]
+
+[[node]]
+path = "/fixed/{magnet}/u"
+shape = ["3"]
+default = [1.0, 0.0, 0.0]
+
+[[node]]
+path = "/fixed/{magnet}/v"
+shape = ["3"]
+default = [0.0, 1.0, 0.0]
+
+[[node]]
+path = "/modeShapes"
+kind = "group"
+doc = "Mode shapes, named by the mode id."
+
+[[node]]
+path = "/modeShapes/{mode}"
+kind = "table"
+doc = "Shape of a mode of the sensor (/scene/sensors/{sensor}/modes/{mode}): how each moving body moves per unit of the modal coordinate."
+[[node.column]]
+name = "body"
+dtype = "string"
+[[node.column]]
+name = "axis"
+shape = ["3"]
+default = [0.0, 0.0, 0.0]
+doc = "Rotation axis (body frame); its length scales the rotation."
+[[node.column]]
+name = "scale"
+default = 1.0
+[[node.column]]
+name = "translation_m"
+shape = ["3"]
+default = [0.0, 0.0, 0.0]

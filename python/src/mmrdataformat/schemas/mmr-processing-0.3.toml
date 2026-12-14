@@ -105,7 +105,7 @@ doc = "Decay rate of the amplitude; NaN if not estimated."
 [[node.column]]
 name = "amplitude"
 default = nan
-doc = "Amplitude of the modal coordinate, in the unit of the mode (rad or m); NaN if not estimated."
+doc = "Amplitude of the modal coordinate, in the unit of the mode; NaN if not estimated."
 [[node.column]]
 name = "cov"
 shape = ["3", "3"]
