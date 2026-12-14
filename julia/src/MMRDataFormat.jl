@@ -10,7 +10,7 @@ module MMRDataFormat
 
 using Dates, HDF5, TOML, UUIDs
 
-export schemaPath, FileSchema, loadSchema, embeddedSchema, readFile, validate, checkTree, getpath, coilSchema, readCoils
+export schemaPath, schemaMarkdown, FileSchema, loadSchema, embeddedSchema, readFile, validate, checkTree, getpath, coilSchema, readCoils
 
 const SCHEMA_LANGUAGE = "mmr-schema/1"
 const SCHEMA_KINDS = (:group, :dataset, :attribute, :table)
@@ -352,6 +352,8 @@ function getpath(tree::AbstractDict, path::AbstractString)
   end
   return isempty(attr) ? node : node["@" * attr]
 end
+
+include("schemadoc.jl")
 
 # ---------------------------------------------------------------- coil systems
 
