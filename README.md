@@ -20,6 +20,7 @@ DOI will name the format version they follow.
 |---|---|---|
 | Measurement | [mmr-measurement-0.3](schema/mmr-measurement-0.3.md) | `.mmr` |
 | Processings of a measurement | [mmr-processing-0.3](schema/mmr-processing-0.3.md) | `.processings.h5`, next to the measurement |
+| Coil system (draft, not yet embedded in measurements) | [mmr-coils-0.1](schema/mmr-coils-0.1.md) | `.coils.toml` or HDF5 |
 
 Every file is HDF5 and embeds the schema it was written with (dataset `/schema`), so it can be checked and
 documented without the program that wrote it.
@@ -38,6 +39,9 @@ import mmrformat as mf
 f = mf.read("run1.mmr")                       # checked against the embedded schema
 data = mf.get(f.tree, "/rx/data/f")           # NumPy order: [S, C, F] in the specification is (F, C, S)
 fs = mf.get(f.tree, "/rx/samplingFrequency_Hz")
+
+tree, _ = mf.coils.read_coils("setup.coils.toml")
+B = mf.coils.field(tree, [[0, 0, 0.03]])      # per placement at 1 A, with magpylib (pip install "mmrformat[fields]")
 ```
 
 ## Julia

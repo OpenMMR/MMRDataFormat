@@ -1,0 +1,487 @@
+schema = "mmr-schema/1"
+format = "mmr-coils"
+version = "0.1"
+title = "MMR coil system"
+doc = """
+The coils (and other field sources) of a setup, how they are wired into transmit and receive channels, and
+what is known about their electrical behaviour. Draft: not yet embedded in measurement files, which still carry
+field systems as TOML text (/setup/fieldSystems of mmr-measurement 0.3).
+
+The description has four parts:
+- parts: each distinct physical part once (a coil shape, a conductor, a magnet), with nominal electrical values;
+- placements: each physical instance of a part, its pose, and values measured on that instance;
+- tx and rx: channels as weighted sums of placements;
+- couplings: quantities between instances or channels (mutual inductance, feedthrough).
+
+The same tree is stored either in HDF5 (groups and datasets; root attributes format and version) or as a TOML
+file (tables and keys; top-level keys format and version). In TOML a table node may also be written as an
+array of inline tables, one per row; readers turn it into columns. Nested TOML lists are in Julia order: the
+innermost list runs over the first dimension (vertices_m, shape [3, NV], is a list of [x, y, z] points).
+
+Conventions:
+- SI units; the unit is part of the name (diameter_m, resistance_Ohm). Names without a unit are dimensionless.
+- One global, right-handed frame per coil system; `frame` says where its origin and axes are.
+- A part has its own frame. A placement puts it at position_m with its z axis along `axis` and its x axis along
+  `x` (orthogonal to axis); R = [x, axis × x, axis] maps part to global coordinates.
+- A coil's axis is its part z axis. A positive current gives a positive field along +z at the coil centre.
+- Shapes are given in Julia (column-major) order; NumPy sees them reversed. Complex values are stored as real
+  and imaginary part, phasor convention x(t) = Re(X exp(iωt)).
+
+Coil parts. A coil is an outline in the part's x-y plane with a winding pack around it:
+- outline: a circle (diameter_m) or a rectangle (size_m = [a, b], a along x, b along y, cornerRadius_m); these
+  are the outer dimensions of the winding pack;
+- winding: width_m (radial, inwards from the outline), height_m (along z, centred on z = 0), layers =
+  [n_radial, n_axial] and turns. Layer (i, j), counted from 1, is the outline shrunk by (i − 1/2)·width_m/n_radial
+  (the corner radius shrinks by the same amount, not below 0) at z = (j − 1/2)·height_m/n_axial − height_m/2, and
+  carries turns/(n_radial·n_axial) ampere-turns per ampere. A flat spiral is height_m = 0, layers = [turns, 1];
+- bendRadius_m (rectangles only): side b is bent onto a cylinder parallel to x with radius |bendRadius_m| whose
+  axis lies at z = −bendRadius_m; b is the arc length. A point (x, y, z) of the flat layer goes to
+  (x, ρ sin(y/ρ), z − ρ(1 − cos(y/ρ))) with ρ = bendRadius_m. Every layer keeps the same bending radius.
+
+Expansion. Every part expands into current loops (circles and polylines) and magnets as in magpylib; readers
+may compute fields in any other way that agrees with this expansion."""
+
+[dimensions]
+P = "placements"
+NV = { doc = "vertices of a polyline", scope = "/parts/{part}" }
+TX = "transmit channels"
+RX = "receive channels"
+NT = { doc = "frequencies of a transmit response", scope = "/tx/responses/{channel}" }
+NR = { doc = "frequencies of a receive response", scope = "/rx/responses/{channel}" }
+NF = "frequencies of the feedthrough"
+
+# ================================================================ system
+
+[[node]]
+path = "/name"
+dtype = "string"
+required = false
+default = ""
+doc = "Name of the coil system."
+
+[[node]]
+path = "/frame"
+dtype = "string"
+required = false
+default = ""
+doc = "Where the origin and the axes of the global frame are, e.g. \"centre of the array plane, z towards the sample\"."
+
+[[node]]
+path = "/workingVolume"
+kind = "group"
+required = false
+doc = "Box in which sensors are expected; for plots and grids."
+
+[[node]]
+path = "/workingVolume/centre_m"
+shape = ["3"]
+doc = "Centre of the box."
+
+[[node]]
+path = "/workingVolume/size_m"
+shape = ["3"]
+doc = "Edge lengths of the box along x, y, z."
+
+# ================================================================ parts
+
+[[node]]
+path = "/parts"
+kind = "group"
+doc = "Each distinct physical part once, named by its id."
+
+[[node]]
+path = "/parts/{part}"
+kind = "group"
+doc = "One part. Which of the nodes below it has depends on `type`."
+
+[[node]]
+path = "/parts/{part}/type"
+enum = ["coil", "circle", "polyline", "cuboidMagnet", "cylinderMagnet", "dipole", "uniformField", "gradientField"]
+doc = """
+coil: outline with a winding pack (outline, winding, optional bendRadius_m);
+circle: one circular loop (diameter_m, turns), centred, in the x-y plane;
+polyline: a conductor along vertices_m (turns);
+cuboidMagnet: a homogeneously polarised cuboid (dimensions_m, polarization_T), centred;
+cylinderMagnet: a homogeneously polarised cylinder along z (diameter_m, height_m, polarization_T), centred;
+dipole: a magnetic moment (moment_Am2);
+uniformField: a field proportional to the current, the same everywhere (field_TperA);
+gradientField: a field proportional to the current that grows linearly from the origin (gradient_TperAm)."""
+
+[[node]]
+path = "/parts/{part}/outline"
+kind = "group"
+required = false
+doc = "coil: the outer outline of the winding pack in the part's x-y plane."
+
+[[node]]
+path = "/parts/{part}/outline/shape"
+enum = ["circle", "rectangle"]
+doc = "Form of the outline."
+
+[[node]]
+path = "/parts/{part}/outline/diameter_m"
+required = false
+default = nan
+doc = "circle: outer diameter."
+
+[[node]]
+path = "/parts/{part}/outline/size_m"
+shape = ["2"]
+required = false
+default = [nan, nan]
+doc = "rectangle: outer side lengths a (along x) and b (along y)."
+
+[[node]]
+path = "/parts/{part}/outline/cornerRadius_m"
+required = false
+default = 0.0
+doc = "rectangle: outer corner radius; b/2 gives a racetrack."
+
+[[node]]
+path = "/parts/{part}/winding"
+kind = "group"
+required = false
+doc = "coil: the winding pack."
+
+[[node]]
+path = "/parts/{part}/winding/turns"
+doc = "Number of turns (may be fractional for an equivalent description)."
+
+[[node]]
+path = "/parts/{part}/winding/width_m"
+required = false
+default = 0.0
+doc = "Radial width of the pack, inwards from the outline."
+
+[[node]]
+path = "/parts/{part}/winding/height_m"
+required = false
+default = 0.0
+doc = "Height of the pack along z, centred on z = 0."
+
+[[node]]
+path = "/parts/{part}/winding/layers"
+dtype = "int64"
+shape = ["2"]
+required = false
+default = [1, 1]
+doc = "Number of radial and axial layers the turns are distributed over."
+
+[[node]]
+path = "/parts/{part}/bendRadius_m"
+required = false
+default = 0.0
+doc = "coil with a rectangular outline: bending radius of side b (saddle coils); 0 is flat."
+
+[[node]]
+path = "/parts/{part}/diameter_m"
+required = false
+doc = "circle, cylinderMagnet: diameter."
+
+[[node]]
+path = "/parts/{part}/turns"
+required = false
+default = 1.0
+doc = "circle, polyline: number of turns."
+
+[[node]]
+path = "/parts/{part}/vertices_m"
+shape = ["3", "NV"]
+required = false
+doc = "polyline: points the conductor passes through, in part coordinates; current flows from the first to the last."
+
+[[node]]
+path = "/parts/{part}/dimensions_m"
+shape = ["3"]
+required = false
+doc = "cuboidMagnet: edge lengths along x, y, z."
+
+[[node]]
+path = "/parts/{part}/height_m"
+required = false
+doc = "cylinderMagnet: height along z."
+
+[[node]]
+path = "/parts/{part}/polarization_T"
+shape = ["3"]
+required = false
+doc = "cuboidMagnet, cylinderMagnet: magnetic polarisation J = μ0·M in part coordinates."
+
+[[node]]
+path = "/parts/{part}/moment_Am2"
+shape = ["3"]
+required = false
+doc = "dipole: magnetic moment in part coordinates."
+
+[[node]]
+path = "/parts/{part}/field_TperA"
+shape = ["3"]
+required = false
+doc = "uniformField: field per ampere in part coordinates."
+
+[[node]]
+path = "/parts/{part}/gradient_TperAm"
+shape = ["3", "3"]
+required = false
+doc = "gradientField: G[i, j] = ∂B_i/∂x_j per ampere, in part coordinates; B = G·x."
+
+[[node]]
+path = "/parts/{part}/nominal"
+kind = "group"
+required = false
+doc = "Nominal electrical values of the part (computed or from a datasheet); measured values of an instance are in /placements."
+
+[[node]]
+path = "/parts/{part}/nominal/resistance_Ohm"
+required = false
+default = nan
+doc = "DC resistance."
+
+[[node]]
+path = "/parts/{part}/nominal/inductance_H"
+required = false
+default = nan
+doc = "Self-inductance."
+
+[[node]]
+path = "/parts/{part}/nominal/source"
+enum = ["computed", "datasheet", "unknown"]
+required = false
+default = "unknown"
+doc = "Where the nominal values come from."
+
+[[node]]
+path = "/parts/{part}/hints"
+dtype = "toml"
+required = false
+doc = "Non-normative hints for programs (display colour, discretisation, resistivity, fill factor)."
+
+# ================================================================ placements
+
+[[node]]
+path = "/placements"
+kind = "table"
+rows = "P"
+doc = "Each physical instance of a part, one row each."
+[[node.column]]
+name = "name"
+dtype = "string"
+doc = "Id of the placement, unique; channels refer to it."
+[[node.column]]
+name = "part"
+dtype = "string"
+doc = "Id of the part (a key of /parts)."
+[[node.column]]
+name = "position_m"
+shape = ["3"]
+doc = "Origin of the part frame in global coordinates."
+[[node.column]]
+name = "axis"
+shape = ["3"]
+doc = "Part z axis (coil axis) in global coordinates, unit length."
+[[node.column]]
+name = "x"
+shape = ["3"]
+doc = "Part x axis in global coordinates, unit length, orthogonal to axis."
+[[node.column]]
+name = "resistance_Ohm"
+required = false
+default = nan
+doc = "Measured DC resistance of this instance; NaN: not measured (use the part's nominal value)."
+[[node.column]]
+name = "inductance_H"
+required = false
+default = nan
+doc = "Measured self-inductance of this instance; NaN: not measured."
+[[node.column]]
+name = "inductanceFrequency_Hz"
+required = false
+default = nan
+doc = "Frequency at which the inductance was measured."
+[[node.column]]
+name = "measuredOn"
+dtype = "string"
+required = false
+default = ""
+doc = "Date of the measurement (ISO 8601), empty if none."
+
+# ================================================================ channels
+
+[[node]]
+path = "/tx"
+kind = "group"
+required = false
+doc = "Transmit channels."
+
+[[node]]
+path = "/tx/channels"
+kind = "table"
+rows = "TX"
+doc = "Transmit channels in order, one row each."
+[[node.column]]
+name = "name"
+dtype = "string"
+doc = "Id of the channel."
+[[node.column]]
+name = "maxCurrent_A"
+required = false
+default = inf
+doc = "Largest peak current the channel may carry."
+
+[[node]]
+path = "/tx/coils"
+kind = "table"
+doc = "Which placements a transmit channel drives: one row per (channel, placement); the current of the placement is factor times the channel current."
+[[node.column]]
+name = "channel"
+dtype = "string"
+doc = "Id of the channel (a name in /tx/channels)."
+[[node.column]]
+name = "placement"
+dtype = "string"
+doc = "Id of the placement."
+[[node.column]]
+name = "factor"
+required = false
+default = 1.0
+doc = "Current in the placement per channel current (negative: reversed)."
+
+[[node]]
+path = "/tx/responses"
+kind = "group"
+required = false
+doc = "Measured or modelled response of each transmit channel, named by the channel."
+
+[[node]]
+path = "/tx/responses/{channel}"
+kind = "group"
+doc = "Response of one channel over frequency: output quantity (`unit`) per channel input."
+
+[[node]]
+path = "/tx/responses/{channel}/f_Hz"
+shape = ["NT"]
+doc = "Frequencies."
+
+[[node]]
+path = "/tx/responses/{channel}/re"
+shape = ["NT"]
+doc = "Real part."
+
+[[node]]
+path = "/tx/responses/{channel}/im"
+shape = ["NT"]
+doc = "Imaginary part."
+
+[[node]]
+path = "/tx/responses/{channel}/unit"
+dtype = "string"
+doc = "Unit of the response, e.g. \"A/V\"."
+
+[[node]]
+path = "/rx"
+kind = "group"
+required = false
+doc = "Receive channels."
+
+[[node]]
+path = "/rx/channels"
+kind = "table"
+rows = "RX"
+doc = "Receive channels in order, one row each."
+[[node.column]]
+name = "name"
+dtype = "string"
+doc = "Id of the channel."
+
+[[node]]
+path = "/rx/coils"
+kind = "table"
+doc = "Which placements a receive channel sums: one row per (channel, placement); the channel voltage is the sum of factor times the voltage induced in the placement."
+[[node.column]]
+name = "channel"
+dtype = "string"
+doc = "Id of the channel (a name in /rx/channels)."
+[[node.column]]
+name = "placement"
+dtype = "string"
+doc = "Id of the placement."
+[[node.column]]
+name = "factor"
+required = false
+default = 1.0
+doc = "Weight of the placement."
+
+[[node]]
+path = "/rx/responses"
+kind = "group"
+required = false
+doc = "Response of each receive channel from the induced voltage to the DAQ input, named by the channel."
+
+[[node]]
+path = "/rx/responses/{channel}"
+kind = "group"
+doc = "Response of one channel over frequency."
+
+[[node]]
+path = "/rx/responses/{channel}/f_Hz"
+shape = ["NR"]
+doc = "Frequencies."
+
+[[node]]
+path = "/rx/responses/{channel}/re"
+shape = ["NR"]
+doc = "Real part."
+
+[[node]]
+path = "/rx/responses/{channel}/im"
+shape = ["NR"]
+doc = "Imaginary part."
+
+[[node]]
+path = "/rx/responses/{channel}/unit"
+dtype = "string"
+required = false
+default = "V/V"
+doc = "Unit of the response."
+
+# ================================================================ couplings
+
+[[node]]
+path = "/couplings"
+kind = "group"
+required = false
+doc = "Quantities between placements or channels."
+
+[[node]]
+path = "/couplings/mutualInductance_H"
+shape = ["P", "P"]
+required = false
+doc = "Mutual inductance between placements (symmetric; the diagonal holds the self-inductances)."
+
+[[node]]
+path = "/couplings/mutualInductanceSource"
+enum = ["computed", "measured"]
+required = false
+default = "computed"
+doc = "Where the mutual inductances come from."
+
+[[node]]
+path = "/couplings/feedthrough"
+kind = "group"
+required = false
+doc = "Direct coupling from transmit channels into receive channels: receive voltage per transmit current."
+
+[[node]]
+path = "/couplings/feedthrough/f_Hz"
+shape = ["NF"]
+doc = "Frequencies."
+
+[[node]]
+path = "/couplings/feedthrough/re_VperA"
+shape = ["RX", "TX", "NF"]
+doc = "Real part."
+
+[[node]]
+path = "/couplings/feedthrough/im_VperA"
+shape = ["RX", "TX", "NF"]
+doc = "Imaginary part."

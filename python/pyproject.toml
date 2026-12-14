@@ -12,7 +12,11 @@ requires-python = ">=3.11"
 dependencies = ["h5py>=3.8", "numpy>=1.23"]
 
 [project.optional-dependencies]
-test = ["pytest"]
+fields = ["magpylib>=5", "scipy"]
+test = ["pytest", "magpylib>=5", "scipy"]
+
+[tool.setuptools.package-data]
+mmrformat = ["schemas/*.toml"]
 
 [project.scripts]
 mmrformat = "mmrformat.__main__:main"
