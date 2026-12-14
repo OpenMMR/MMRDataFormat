@@ -132,28 +132,65 @@ end
     dtype = "bool"
     default = true
     """)
-  profiles(name, ver) = name == "spring" && ver == "0.1" ? prof : nothing
+  schemas(format, ver) = format == "mmr-profile-spring" && ver == "0.1" ? prof : nothing
   thing(d) = Dict{String,Any}("things" => Dict{String,Any}("a" => Dict{String,Any}("pose_m" => [0.0, 0.0, 1.0], "design" => d)))
   good = Dict{String,Any}("@profile" => "spring", "@profileVersion" => "0.1", "stiffness_Npm" => 2.5, "coefficients" => [1.0, 2.0])
   used = Set{Tuple{String,String}}()
-  t, errs, unknown = checkTree(core, thing(good); decode = true, profiles, used)
-  @test isempty(errs) && isempty(unknown) && used == Set([("spring", "0.1")])
+  t, errs, unknown = checkTree(core, thing(good); decode = true, schemas, used)
+  @test isempty(errs) && isempty(unknown) && used == Set([("mmr-profile-spring", "0.1")])
   @test t["things"]["a"]["design"]["linear"] === true                          # profile default
   # errors carry the full path
-  _, errs, _ = checkTree(core, thing(merge(good, Dict("stiffness_Npm" => "stiff"))); profiles)
+  _, errs, _ = checkTree(core, thing(merge(good, Dict("stiffness_Npm" => "stiff"))); schemas)
   @test any(startswith("/things/a/design/stiffness_Npm: expected numbers"), errs)
-  _, errs, _ = checkTree(core, thing(delete!(copy(good), "coefficients")); profiles)
+  _, errs, _ = checkTree(core, thing(delete!(copy(good), "coefficients")); schemas)
   @test any(==("/things/a/design/coefficients: required, missing"), errs)
   # an unknown profile is kept unchecked and reported as unknown
-  t, errs, unknown = checkTree(core, thing(merge(good, Dict("@profile" => "other"))); profiles)
-  @test isempty(errs) && unknown == ["/things/a/design (profile other 0.1)"] && t["things"]["a"]["design"]["stiffness_Npm"] == 2.5
+  t, errs, unknown = checkTree(core, thing(merge(good, Dict("@profile" => "other"))); schemas)
+  @test isempty(errs) && unknown == ["/things/a/design (mmr-profile-other 0.1)"] && t["things"]["a"]["design"]["stiffness_Npm"] == 2.5
   # written files carry the profile schema and read back without the bundled one
-  path = writeSchemaFile(tempname() * ".h5", core, thing(good); profiles)
-  @test HDF5.h5open(f -> read(f, "profileSchemas/spring-0.1"), path) == prof.text
+  path = writeSchemaFile(tempname() * ".h5", core, thing(good); schemas)
+  @test HDF5.h5open(f -> read(f, "subschemas/mmr-profile-spring-0.1"), path) == prof.text
   r = readFile(path)
   @test isempty(r.problems) && r.tree["things"]["a"]["design"]["coefficients"] == [1.0, 2.0]
   @test r.tree["things"]["a"]["design"]["linear"] === true
-  @test !haskey(r.tree, "profileSchemas")
+  @test !haskey(r.tree, "subschemas")
   @test_throws ArgumentError FileSchema(replace(core.text, "path = \"/things/{thing}/pose_m\"" => "path = \"/things/{thing}/pose_m\"\nprofile = true"))
   @test occursin("Profile mount point", schemaMarkdown(core))
+end
+
+@testset "embedded formats" begin
+  core = FileSchema("""
+    schema = "mmr-schema/1"
+    format = "test-core"
+    version = "0.3"
+    [[node]]
+    path = "/systems"
+    kind = "group"
+    [[node]]
+    path = "/systems/{system}"
+    kind = "group"
+    embed = "mmr-coils-0.1"
+    [[node]]
+    path = "/systems/{system}@note"
+    dtype = "string"
+    default = ""
+    """)
+  coils, problems = readCoils(joinpath(@__DIR__, "..", "..", "examples", "array4.coils.toml"))
+  @test isempty(problems)
+  tree = Dict{String,Any}("systems" => Dict{String,Any}("a" => merge(Dict{String,Any}("@note" => "x"), coils)))
+  used = Set{Tuple{String,String}}()
+  _, errs, unknown = checkTree(core, tree; used)
+  @test isempty(errs) && isempty(unknown) && used == Set([("mmr-coils", "0.1")])
+  bad = deepcopy(tree); delete!(bad["systems"]["a"], "placements")
+  _, errs, _ = checkTree(core, bad)
+  @test any(==("/systems/a/placements: required, missing"), errs)
+  path = writeSchemaFile(tempname() * ".h5", core, tree)
+  @test HDF5.h5open(f -> haskey(f, "subschemas/mmr-coils-0.1"), path)
+  r = readFile(path)
+  @test isempty(r.problems) && isempty(r.unknown)
+  a = r.tree["systems"]["a"]
+  @test a["@note"] == "x" && a["placements"]["name"] == coils["placements"]["name"]
+  @test a["placements"]["position_m"] ≈ coils["placements"]["position_m"]
+  @test occursin("`mmr-coils` 0.1 tree", schemaMarkdown(core))
+  @test_throws ArgumentError FileSchema(replace(core.text, "embed = \"mmr-coils-0.1\"" => "embed = \"mmr-coils\""))
 end

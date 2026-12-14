@@ -48,6 +48,7 @@ Each `[[node]]` describes one HDF5 object. Keys:
 | `chunk`, `deflate` | HDF5 storage hints for writers (one chunk entry per dimension; `"1"` or a dimension name) | none |
 | `rows` | For `kind = "table"`: a dimension that the number of rows binds (the rows of `/setup/rxChannels` are the `C` of `/rx/data`) | none |
 | `profile` | For `kind = "group"`: `true` makes the group a profile mount point (see below) | `false` |
+| `embed` | For `kind = "group"`: `"<format>-<major.minor>"` makes the group a mount point for that schema (see below) | none |
 | `column` | For `kind = "table"`: the columns, each with `name` and the keys `dtype`, `enum`, `open`, `shape`, `unit`, `required`, `default`, `since`, `doc` | |
 
 **Shapes and NumPy.** Shapes are given in Julia order. C, NumPy and h5py see them reversed: a dataset of shape
@@ -62,10 +63,14 @@ mode shapes, that of an LC sensor a coil and a capacitance. A group with `profil
 such content. The schema itself declares only some nodes below it, at least the attributes `@profile` and
 `@profileVersion`; these name a **profile schema**, an ordinary schema file with `format =
 "mmr-profile-<name>"` whose paths are relative to the mount point (`/bodies` in the profile is
-`<mount>/bodies` in the file). Its dimensions are its own. Every file embeds the text of each profile schema it
-uses as `/profileSchemas/<name>-<version>` (next to `/schema`), so it stays self-describing. A reader checks
-the content against the embedded (or a known) profile schema; for a profile it does not know, it keeps the
-content unchecked and reports the mount point as unknown.
+`<mount>/bodies` in the file). Its dimensions are its own. A reader checks the content against the embedded
+(or a known) profile schema; for a profile it does not know, it keeps the content unchecked and reports the
+mount point as unknown.
+
+**Embedded formats.** A group with `embed = "<format>-<major.minor>"` mounts a fixed schema the same way: the
+field systems of a measurement are coil systems, `embed = "mmr-coils-0.1"`, so a coil system reads the same
+inside a measurement as on its own. Every file carries the text of each schema it mounts (profiles and embedded
+formats) as `/subschemas/<format>-<version>` (next to `/schema`), so it stays self-describing.
 
 **Variants.** Where a node comes in variants (a waveform is `off`, `tones`, `chirp` or `samples`), an attribute
 `kind` with a closed enumeration names the variant, and the schema lists the nodes of every variant as optional.
@@ -92,7 +97,8 @@ content unchecked and reports the mount point as unknown.
    length within its scope.
 5. The columns of a table have one number of rows.
 6. Nodes the schema does not know are allowed; readers keep them (they may come from a newer patch version).
-7. The content of a profile mount point follows the profile schema its attributes name, by the same rules.
+7. The content of a mount point follows the schema it mounts (the profile its attributes name, or the embedded
+   format), by the same rules.
 
 ## Versions
 

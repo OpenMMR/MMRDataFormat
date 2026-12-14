@@ -40,14 +40,12 @@ Conventions:
 |---|---|---|
 | `A` | actuator channels of the controller | the whole file |
 | `C` | RX channels | the whole file |
-| `CH` | channels of a sampled transfer function | `/setup/transferFunctions/{name}` |
 | `D` | decimations the DAQ allows | the whole file |
 | `F` | recorded frames of one frame type | `/rx/data/{frameType}` |
 | `FM` | recorded frames of one frame type (monitor) | `/rx/monitor/{frameType}` |
 | `K` | currents of a static program (1, or one per frame) | `/sequence/static/{channel}` |
 | `M` | monitor channels (TX currents recorded alongside the receive data) | the whole file |
 | `N` | samples of an auxiliary stream | `/aux/{channel}` |
-| `NFq` | frequencies of a sampled transfer function | `/setup/transferFunctions/{name}` |
 | `P` | entries of the frame pattern | the whole file |
 | `Q` | stored TX samples of all `samples` waveforms | the whole file |
 | `S` | stored samples per frame of one frame type | `/rx/data/{frameType}` |
@@ -108,7 +106,6 @@ The hardware: channels, DAQ and field systems. Same content as a setup file of t
 | `staticChannels` | table |  |  | no | Channels that drive a current constant within a frame (gradient or offset coils). |
 | `auxChannels` | table |  |  | no | Auxiliary instruments: robot, temperature, current monitors, cameras, reference sensors. |
 | `fieldSystems` | group |  |  | yes | Field system of each receive mode, named by the mode. |
-| `transferFunctions` | group |  |  | no | Measured, frequency-dependent transfer functions the field systems refer to, so that the file holds everything needed to interpret the data. Named by the file name the configuration gives them (without directories, e.g. calibRX.h5). |
 
 ### Table `/setup/txChannels`
 
@@ -117,7 +114,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 | Column | Type | Shape | Required | Description |
 |---|---|---|---|---|
 | `id` | `string` | [R] | yes |  |
-| `source` | `int64` | [R] | yes | Source of the channel in its field system. |
+| `source` | `int64` | [R] | yes | Transmit channel of the field systems that the channel drives: row of /tx/channels, counted from 1. |
 | `maxCurrent_A` | `float64` | [R] | no, default Inf | Largest allowed peak current. |
 
 ### Table `/setup/rxChannels`
@@ -178,33 +175,16 @@ Field system of each receive mode, named by the mode.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `{receiveMode}` | dataset | `toml` | scalar | yes | Coils, their positions, receive weights and transfer functions, as MagneticFieldConfigurator's field system file. In the file, `tfPath` of a sampled transfer function is the name of its group in /setup/transferFunctions. |
+| `{receiveMode}` | group |  |  | yes | The coil system of the receive mode (format mmr-coils 0.1): coils and their positions, transmit and receive channels with their weights, the transmit and receive responses over frequency, and the feedthrough. Transmit channel `source` of /setup/txChannels is the row of /tx/channels counted from 1; receive channels are in the order of /rx/channels. |
 
-## `/setup/transferFunctions`
+## `/setup/fieldSystems/{receiveMode}`
 
-Measured, frequency-dependent transfer functions the field systems refer to, so that the file holds
-everything needed to interpret the data. Named by the file name the configuration gives them (without
-directories, e.g. calibRX.h5).
+The coil system of the receive mode (format mmr-coils 0.1): coils and their positions, transmit and receive
+channels with their weights, the transmit and receive responses over frequency, and the feedthrough. Transmit
+channel `source` of /setup/txChannels is the row of /tx/channels counted from 1; receive channels are in the
+order of /rx/channels.
 
-*Optional.*
-
-| Name | Kind | Type | Shape | Required | Description |
-|---|---|---|---|---|---|
-| `{name}` | group |  |  | yes | One sampled transfer function: a complex value per channel and frequency, interpolated linearly. |
-
-## `/setup/transferFunctions/{name}`
-
-One sampled transfer function: a complex value per channel and frequency, interpolated linearly.
-
-| Name | Kind | Type | Shape | Required | Description |
-|---|---|---|---|---|---|
-| `@role` | attribute | one of (or other): `rx`, `tx`, `feedthrough` | scalar | yes | Receive path, transmit path, or TX→RX feedthrough. |
-| `@unit` | attribute | `string` | scalar | no, default empty | Unit of the amplitude (output per input of the path, e.g. V/A). |
-| `@measured` | attribute | `datetime` | scalar | no | When the transfer function was measured. |
-| `@source` | attribute | `string` | scalar | no, default empty | How it was obtained (procedure, instrument, file). |
-| `frequencies_Hz` | dataset | `float64` | [NFq] | yes |  |
-| `amplitude` | dataset | `float64` | [CH, NFq] | yes |  |
-| `phase_rad` | dataset | `float64` | [CH, NFq] | yes |  |
+*Mount point: the rest of its content is a `mmr-coils` 0.1 tree, its paths relative to this group.*
 
 ## `/scene`
 

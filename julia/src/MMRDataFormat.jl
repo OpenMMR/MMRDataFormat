@@ -11,7 +11,7 @@ module MMRDataFormat
 using Dates, HDF5, TOML, UUIDs
 
 export schemaPath, schemaMarkdown, FileSchema, loadSchema, embeddedSchema, readFile, readSchemaFile, writeSchemaFile,
-       validate, checkTree, getpath, bundledProfile, coilSchema, readCoils
+       validate, checkTree, getpath, bundledSchema, coilSchema, readCoils
 
 include("schema.jl")
 include("files.jl")

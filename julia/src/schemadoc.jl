@@ -37,6 +37,9 @@ function schemaMarkdown(s::FileSchema)
     spec !== nothing && spec.profile &&
       println(io, "*Profile mount point: the rest of its content is defined by the profile schema named by its ",
               "attributes `@profile` and `@profileVersion`.*\n")
+    spec !== nothing && !isempty(spec.embed) &&
+      println(io, "*Mount point: the rest of its content is a `$(splitSchemaName(spec.embed)[1])` ",
+              "$(splitSchemaName(spec.embed)[2]) tree, its paths relative to this group.*\n")
     isempty(members) && continue
     println(io, "| Name | Kind | Type | Shape | Required | Description |\n|---|---|---|---|---|---|")
     for n in members

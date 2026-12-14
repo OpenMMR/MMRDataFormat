@@ -23,7 +23,7 @@ their tests check that the copies are identical.
 |---|---|---|
 | Measurement | [mmr-measurement-0.3](schema/mmr-measurement-0.3.md) | `.mmr` |
 | Processings of a measurement | [mmr-processing-0.3](schema/mmr-processing-0.3.md) | `.processings.h5`, next to the measurement |
-| Coil system (draft, not yet embedded in measurements) | [mmr-coils-0.1](schema/mmr-coils-0.1.md) | `.coils.toml` or HDF5 |
+| Coil system (draft; also the field systems inside measurements) | [mmr-coils-0.1](schema/mmr-coils-0.1.md) | `.coils.toml` or HDF5 |
 
 The design of a sensor follows a **sensor profile**, a schema of its own mounted at
 `/scene/sensors/{sensor}/design`: [mmr-profile-mmr-0.1](schema/mmr-profile-mmr-0.1.md) for magneto-mechanical

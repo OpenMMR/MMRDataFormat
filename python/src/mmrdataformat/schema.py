@@ -4,9 +4,10 @@ A tree is what `read` returns: a dict per HDF5 group (attributes under "@name"),
 dict of columns per table. Shapes in a schema are given in Julia (column-major) order; NumPy arrays read with
 h5py have them reversed, and the check compares accordingly.
 
-A group node with `profile = true` is a mount point: its content (apart from the nodes the schema itself
-declares below it) is defined by a profile schema, named by the group's attributes @profile and
-@profileVersion. Profile schemas are ordinary schemas whose paths are relative to the mount point.
+A group node can mount another schema: its content (apart from the nodes the schema itself declares below it)
+is defined by that schema, whose paths are relative to the mount point. With `profile = true` the group's
+attributes @profile and @profileVersion name a profile schema (format mmr-profile-<name>); with
+`embed = "<format>-<major.minor>"` the schema is fixed (e.g. a coil system, mmr-coils-0.1).
 """
 import re
 import tomllib
@@ -22,7 +23,7 @@ NUMBERS = {"float32": np.float32, "float64": np.float64, "int16": np.int16, "int
            "int64": np.int64, "uint8": np.uint8}
 DTYPES = tuple(NUMBERS) + ("bool", "string", "uuid", "datetime", "toml")
 NODE_KEYS = {"path", "kind", "dtype", "enum", "open", "shape", "unit", "required", "default", "since", "doc",
-             "column", "chunk", "deflate", "rows", "profile"}
+             "column", "chunk", "deflate", "rows", "profile", "embed"}
 COLUMN_KEYS = {"name", "dtype", "enum", "open", "shape", "unit", "required", "default", "since", "doc"}
 
 
@@ -53,6 +54,11 @@ class Node:
     rows: str = ""                # dimension bound by the row count of a table
     pattern: re.Pattern = None
     profile: bool = False         # a mount point for a profile schema
+    embed: str = ""               # a mount point for this schema ("<format>-<major.minor>"), or ""
+
+    @property
+    def mount(self):
+        return self.profile or bool(self.embed)
 
 
 @dataclass
@@ -131,13 +137,18 @@ def _node(n, version, dims, column=False):
     if since > version:
         raise SchemaError(f"schema, {where}: since is newer than the schema")
     profile = bool(n.get("profile", False))
-    if profile and kind != "group":
-        raise SchemaError(f"schema, {where}: only a group can be a profile mount point")
+    embed = n.get("embed", "")
+    if (profile or embed) and kind != "group":
+        raise SchemaError(f"schema, {where}: only a group can be a mount point")
+    if profile and embed:
+        raise SchemaError(f"schema, {where}: profile and embed exclude each other")
+    if embed and split_schema_name(embed) is None:
+        raise SchemaError(f'schema, {where}: embed is "<format>-<major.minor>"')
     columns = [_node(c, version, dims, column=True) for c in n.get("column", [])]
     if kind == "table" and not columns:
         raise SchemaError(f"schema, {where}: a table needs columns")
     return Node(path, kind, dtypes[0], dtypes, enum, bool(n.get("open", False)), shape, n.get("unit", ""), required,
-                n.get("default"), since, n.get("doc", ""), columns, rows, _pattern(path), profile)
+                n.get("default"), since, n.get("doc", ""), columns, rows, _pattern(path), profile, embed)
 
 
 def _pattern(path):
@@ -256,20 +267,20 @@ def _column_default(c, rows):
 
 # ---------------------------------------------------------------- trees
 
-def check_tree(schema, tree, version=None, decode_values=False, profiles=None, used=None):
+def check_tree(schema, tree, version=None, decode_values=False, schemas=None, used=None):
     """Check a tree against the schema. Returns (tree, problems, unknown paths).
 
     Element types, enumerations, shapes and dimensions, required nodes (a node newer than `version` is not
     required) and tables are checked. With decode_values, values are decoded and missing optional nodes get
     their default. Nodes the schema does not know are kept and listed.
 
-    The content of a profile mount point is checked against profiles(name, version) (a Schema, or None if the
-    profile is not known: then the content is kept unchecked and the mount point listed as unknown); the
-    default looks for a bundled profile schema. Profiles found are added to the set `used` if given.
+    The content of a mount point is checked against schemas(format, version) (a Schema, or None if the schema
+    is not known: then the content is kept unchecked and the mount point listed as unknown); the default looks
+    for a bundled schema. The (format, version) pairs found are added to the set `used` if given.
     """
     version = schema.version if version is None else version
     errs, unknown, dims = [], [], {}
-    ctx = _Ctx(errs, unknown, dims, decode_values, profiles or bundled_profile, used)
+    ctx = _Ctx(errs, unknown, dims, decode_values, schemas or find_bundled, used)
     out = _walk(schema, tree, "", ctx)
     for node in schema.nodes:
         parent, last = _split(node.path)
@@ -317,7 +328,7 @@ class _Ctx:
     unknown: list
     dims: dict
     dec: bool
-    profiles: object
+    schemas: object
     used: object
 
 
@@ -337,8 +348,8 @@ def _walk(schema, node, path, ctx):
             if not isinstance(v, dict):
                 ctx.errs.append(f"{p}: expected a group")
                 out[key] = v
-            elif spec.profile:
-                out[key] = _walk_profile(schema, v, p, ctx)
+            elif spec.mount:
+                out[key] = _walk_mount(schema, spec, v, p, ctx)
             else:
                 out[key] = _walk(schema, v, p, ctx)
         elif spec.kind == "table":
@@ -362,22 +373,40 @@ def profile_of(node):
     return _text(np.asarray(name)[()]), _text(np.asarray(ver)[()])
 
 
-def _walk_profile(schema, v, path, ctx):
+def split_schema_name(name):
+    """"mmr-coils-0.1" as ("mmr-coils", "0.1"); None if it has no version."""
+    fmt, _, ver = name.rpartition("-")
+    try:
+        _version(ver)
+    except ValueError:
+        return None
+    return (fmt, ver) if fmt else None
+
+
+def mounted_schema(spec, node):
+    """The schema mounted at a mount point with content `node`, as (format, version), or None."""
+    if spec.embed:
+        return split_schema_name(spec.embed)
+    pr = profile_of(node)
+    return ("mmr-profile-" + pr[0], pr[1]) if pr else None
+
+
+def _walk_mount(schema, spec, v, path, ctx):
     outer = {k: x for k, x in v.items() if schema.node_for(_child(path, k)) is not None}
     inner = {k: x for k, x in v.items() if k not in outer}
     out = _walk(schema, outer, path, ctx)
-    pr = profile_of(v)
-    ps = ctx.profiles(*pr) if pr else None
-    if ps is None:
+    m = mounted_schema(spec, v)
+    ms = ctx.schemas(*m) if m else None
+    if ms is None:
         if inner:
-            ctx.unknown.append(f"{path} (profile {pr[0]} {pr[1]})" if pr else f"{path} (no profile named)")
+            ctx.unknown.append(f"{path} ({m[0]} {m[1]})" if m else f"{path} (no profile named)")
         out.update(inner)
         return out
     if ctx.used is not None:
-        ctx.used.add(pr)
-    sub, errs, unknown = check_tree(ps, inner, version=_version(pr[1]), decode_values=ctx.dec,
-                                    profiles=ctx.profiles, used=ctx.used)
-    ctx.errs += [path + e for e in errs]            # profile paths are relative to the mount point
+        ctx.used.add(m)
+    sub, errs, unknown = check_tree(ms, inner, version=_version(m[1]), decode_values=ctx.dec,
+                                    schemas=ctx.schemas, used=ctx.used)
+    ctx.errs += [path + e for e in errs]            # paths of the mounted schema are relative to the mount point
     ctx.unknown += [path + u for u in unknown]
     out.update(sub)
     return out
@@ -418,12 +447,11 @@ def bundled_schema(format, version):
     return parse_schema(text)
 
 
-def bundled_profile(name, version):
-    """The profile schema of that name and version bundled with this package
-    (schema/mmr-profile-<name>-<version>.toml), or None."""
+def find_bundled(format, version):
+    """The schema of that format and version (any patch version) bundled with this package, or None."""
     try:
         v = _version(version)
-        ps = bundled_schema(f"mmr-profile-{name}", f"{v[0]}.{v[1]}")
+        s = bundled_schema(format, f"{v[0]}.{v[1]}")
     except (FileNotFoundError, ValueError):
         return None
-    return ps if ps.format == f"mmr-profile-{name}" else None
+    return s if s.format == format else None

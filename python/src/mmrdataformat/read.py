@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import h5py
 import numpy as np
 
-from .schema import Schema, _text, _version, bundled_profile, check_tree, parse_schema
+from .schema import Schema, _text, _version, check_tree, find_bundled, parse_schema
 
 
 class FormatError(ValueError):
@@ -46,8 +46,8 @@ def read(path, schema=None, strict=True):
     """Read a file and check it against `schema` (default: the schema embedded in the file).
 
     The file's format must be the schema's, and its version must have the same major and minor number
-    (0.3.x for a schema 0.3.y). Missing optional nodes get their default. Profile content is checked against the
-    profile schemas embedded in the file (/profileSchemas) or bundled with this package. With strict, problems raise a
+    (0.3.x for a schema 0.3.y). Missing optional nodes get their default. The content of mount points (profiles,
+    embedded formats) is checked against the schemas the file carries (/subschemas) or bundled with this package. With strict, problems raise a
     FormatError; otherwise they are returned in File.problems.
     """
     schema = schema or embedded_schema(path)
@@ -60,14 +60,14 @@ def read(path, schema=None, strict=True):
             raise FormatError(f"{path}: version {'.'.join(map(str, version))} cannot be read with the schema "
                               f"{'.'.join(map(str, schema.version))} (other major or minor)")
         raw = raw_tree(f)
-    embedded = {k: parse_schema(_text(t)) for k, t in raw.pop("profileSchemas", {}).items()}
+    embedded = {k: parse_schema(_text(t)) for k, t in raw.pop("subschemas", {}).items()}
     for k in ("@format", "@version", "schema"):
         raw.pop(k, None)
 
-    def profiles(name, ver):
-        return embedded.get(f"{name}-{ver}") or bundled_profile(name, ver)
+    def schemas(format, ver):
+        return embedded.get(f"{format}-{ver}") or find_bundled(format, ver)
 
-    tree, problems, unknown = check_tree(schema, raw, version=version, decode_values=True, profiles=profiles)
+    tree, problems, unknown = check_tree(schema, raw, version=version, decode_values=True, schemas=schemas)
     if strict and problems:
         raise FormatError(f"{path}: " + "; ".join(problems))
     return File(schema.format, version, schema, tree, unknown, problems)

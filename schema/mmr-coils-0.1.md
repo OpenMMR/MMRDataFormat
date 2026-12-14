@@ -3,8 +3,8 @@
 Format `mmr-coils`, version 0.1.0, schema language `mmr-schema/1`. Generated from the schema; do not edit.
 
 The coils (and other field sources) of a setup, how they are wired into transmit and receive channels, and
-what is known about their electrical behaviour. Draft: not yet embedded in measurement files, which still carry
-field systems as TOML text (/setup/fieldSystems of mmr-measurement 0.3).
+what is known about their electrical behaviour. Measurement files (mmr-measurement 0.3) embed one coil system
+per receive mode under /setup/fieldSystems/{receiveMode}.
 
 The description has four parts:
 - parts: each distinct physical part once (a coil shape, a conductor, a magnet), with nominal electrical values;
@@ -25,6 +25,8 @@ Conventions:
 - A coil's axis is its part z axis. A positive current gives a positive field along +z at the coil centre.
 - Shapes are given in Julia (column-major) order; NumPy sees them reversed. Complex values are stored as real
   and imaginary part, phasor convention x(t) = Re(X exp(iωt)).
+- A quantity over frequency is interpolated linearly in its complex value and held at the nearest end value
+  outside the frequency range; given at a single frequency, it is the same at all frequencies.
 
 Coil parts. A coil is an outline in the part's x-y plane with a winding pack around it:
 - outline: a circle (diameter_m) or a rectangle (size_m = [a, b], a along x, b along y, cornerRadius_m); these
@@ -58,6 +60,7 @@ may compute fields in any other way that agrees with this expansion.
 |---|---|---|---|---|---|
 | `name` | dataset | `string` | scalar | no, default empty | Name of the coil system. |
 | `frame` | dataset | `string` | scalar | no, default empty | Where the origin and the axes of the global frame are, e.g. "centre of the array plane, z towards the sample". |
+| `hints` | dataset | `toml` | scalar | no | Non-normative hints for programs about the whole system (e.g. settings of the program that wrote it). |
 | `workingVolume` | group |  |  | no | Box in which sensors are expected; for plots and grids. |
 | `parts` | group |  |  | yes | Each distinct physical part once, named by its id. |
 | `placements` | table |  |  | yes | Each physical instance of a part, one row each. |
@@ -180,6 +183,7 @@ One dataset per column, all with the same number of rows R (the last dimension);
 |---|---|---|---|---|
 | `name` | `string` | [R] | yes | Id of the channel. |
 | `maxCurrent_A` | `float64` | [R] | no, default Inf | Largest peak current the channel may carry. |
+| `drive_VperA` | `float64` | [R] | no, default NaN | Drive calibration: DAQ output voltage per ampere of channel current, for generating waveforms; NaN: unknown (see /tx/responses for the frequency dependence). |
 
 ### Table `/tx/coils`
 
@@ -199,18 +203,18 @@ Measured or modelled response of each transmit channel, named by the channel.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `{channel}` | group |  |  | yes | Response of one channel over frequency: output quantity (`unit`) per channel input. |
+| `{channel}` | group |  |  | yes | Response of one channel over frequency: DAQ output voltage per ampere of channel current. |
 
 ## `/tx/responses/{channel}`
 
-Response of one channel over frequency: output quantity (`unit`) per channel input.
+Response of one channel over frequency: DAQ output voltage per ampere of channel current.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
 | `f_Hz` | dataset | `float64` | [NT] | yes | Frequencies. |
 | `re` | dataset | `float64` | [NT] | yes | Real part. |
 | `im` | dataset | `float64` | [NT] | yes | Imaginary part. |
-| `unit` | dataset | `string` | scalar | yes | Unit of the response, e.g. "A/V". |
+| `unit` | dataset | `string` | scalar | no, default `"V/A"` | Unit of the response. |
 
 ## `/rx`
 
@@ -222,7 +226,7 @@ Receive channels.
 |---|---|---|---|---|---|
 | `channels` | table |  |  | yes | Receive channels in order, one row each. |
 | `coils` | table |  |  | yes | Which placements a receive channel sums: one row per (channel, placement); the channel voltage is the sum of factor times the voltage induced in the placement. |
-| `responses` | group |  |  | no | Response of each receive channel from the induced voltage to the DAQ input, named by the channel. |
+| `responses` | group |  |  | no | Response of each receive channel, named by the channel: voltage at the DAQ input per voltage induced in the channel. |
 
 ### Table `/rx/channels`
 
@@ -244,7 +248,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 
 ## `/rx/responses`
 
-Response of each receive channel from the induced voltage to the DAQ input, named by the channel.
+Response of each receive channel, named by the channel: voltage at the DAQ input per voltage induced in the channel.
 
 *Optional.*
 
@@ -273,11 +277,12 @@ Quantities between placements or channels.
 |---|---|---|---|---|---|
 | `mutualInductance_H` | dataset | `float64` | [P, P] | no | Mutual inductance between placements (symmetric; the diagonal holds the self-inductances). |
 | `mutualInductanceSource` | dataset | one of: `computed`, `measured` | scalar | no, default `"computed"` | Where the mutual inductances come from. |
-| `feedthrough` | group |  |  | no | Direct coupling from transmit channels into receive channels: receive voltage per transmit current. |
+| `feedthrough` | group |  |  | no | Measured direct coupling from transmit channels into receive channels without a sensor: voltage at the receive coil terminals (before the receive response) per transmit channel current. |
+| `feedthrough_H` | dataset | `float64` | [RX, TX] | no | Direct coupling as mutual inductances between receive and transmit channels: u = −M dI/dt, i.e. −2πi f M in V/A. Used where /couplings/feedthrough is absent. |
 
 ## `/couplings/feedthrough`
 
-Direct coupling from transmit channels into receive channels: receive voltage per transmit current.
+Measured direct coupling from transmit channels into receive channels without a sensor: voltage at the receive coil terminals (before the receive response) per transmit channel current.
 
 *Optional.*
 
