@@ -13,8 +13,11 @@ DOI will name the format version they follow.
 |---|---|
 | `schema/` | The format, machine-readable: one schema per file type and version in the schema language `mmr-schema/1` ([schema/README.md](schema/README.md)), and the readable form generated from it |
 | `examples/` | Small example files ([examples/README.md](examples/README.md)) |
-| `python/` | `mmrformat`: reader and validator, needs only h5py and NumPy |
-| `julia/` | `MMRFormat`: reader and validator, needs only HDF5.jl |
+| `python/` | `mmr-data-format` (import `mmrdataformat`): reader and validator, needs only h5py and NumPy |
+| `julia/` | `MMRDataFormat.jl`: reader and validator, needs only HDF5.jl |
+
+Both packages carry copies of the schemas in `schema/` (`schemaPath` in Julia, `bundled_schema` in Python);
+their tests check that the copies are identical.
 
 | File type | Schema | Extension |
 |---|---|---|
@@ -29,34 +32,34 @@ documented without the program that wrote it.
 
 ```sh
 pip install "git+https://github.com/OpenMMR/MMRDataFormat#subdirectory=python"
-mmrformat validate run1.mmr
-mmrformat tree run1.mmr
+mmrdataformat validate run1.mmr
+mmrdataformat tree run1.mmr
 ```
 
 ```python
-import mmrformat as mf
+import mmrdataformat as mdf
 
-f = mf.read("run1.mmr")                       # checked against the embedded schema
-data = mf.get(f.tree, "/rx/data/f")           # NumPy order: [S, C, F] in the specification is (F, C, S)
-fs = mf.get(f.tree, "/rx/samplingFrequency_Hz")
+f = mdf.read("run1.mmr")                       # checked against the embedded schema
+data = mdf.get(f.tree, "/rx/data/f")           # NumPy order: [S, C, F] in the specification is (F, C, S)
+fs = mdf.get(f.tree, "/rx/samplingFrequency_Hz")
 
-tree, _ = mf.coils.read_coils("setup.coils.toml")
-B = mf.coils.field(tree, [[0, 0, 0.03]])      # per placement at 1 A, with magpylib (pip install "mmrformat[fields]")
+tree, _ = mdf.coils.read_coils("setup.coils.toml")
+B = mdf.coils.field(tree, [[0, 0, 0.03]])      # per placement at 1 A, with magpylib (pip install "mmr-data-format[fields]")
 ```
 
 ## Julia
 
 ```julia
 using Pkg; Pkg.add(url = "https://github.com/OpenMMR/MMRDataFormat", subdir = "julia")
-using MMRFormat
+using MMRDataFormat
 
 r = readFile("run1.mmr")                      # checked against the embedded schema
 data = getpath(r.tree, "/rx/data/f")          # [S, C, F] as in the specification
 validate("run1.mmr")                          # problems, empty if valid
 ```
 
-MMRFormat reads into plain values. MMRBase (part of MMR.jl) reads and writes the format into its data model;
-its schemas are copies of the ones here.
+MMRDataFormat reads into plain values. MMRBase (part of MMR.jl) reads and writes the format into its data model;
+it takes the schemas from MMRDataFormat.jl.
 
 ## Versions
 

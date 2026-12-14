@@ -1,4 +1,4 @@
-name = "MMRFormat"
+name = "MMRDataFormat"
 uuid = "61f0f301-0747-42f6-8f2b-f72724a8fbd8"
 version = "0.1.0"
 authors = ["Tobias Knopp and contributors"]

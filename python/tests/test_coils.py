@@ -3,8 +3,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import mmrformat as mf
-from mmrformat import coils
+import mmrdataformat as mdf
+from mmrdataformat import coils
 
 ROOT = Path(__file__).resolve().parents[2]
 MU0 = 4e-7 * np.pi
@@ -22,8 +22,12 @@ def test_examples_valid():
         assert problems == [], f
 
 
-def test_bundled_schema_is_published_schema():
-    assert coils.schema().text == (ROOT / "schema" / "mmr-coils-0.1.toml").read_text(encoding="utf-8")
+def test_bundled_schemas_are_published_schemas():
+    published = sorted(p.name for p in (ROOT / "schema").glob("*.toml"))
+    assert published == sorted(p.name for p in (ROOT / "python" / "src" / "mmrdataformat" / "schemas").glob("*.toml"))
+    for name in published:
+        format, version = name[:-5].rsplit("-", 1)
+        assert mdf.bundled_schema(format, version).text == (ROOT / "schema" / name).read_text(encoding="utf-8")
 
 
 def test_measured_value_in_one_row():

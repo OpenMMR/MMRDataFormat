@@ -1,4 +1,4 @@
-using MMRFormat, HDF5, Test, Dates, UUIDs
+using MMRDataFormat, HDF5, Test, Dates, UUIDs
 
 const ROOT = dirname(dirname(@__DIR__))
 const EXAMPLE = joinpath(ROOT, "examples", "torsion-array4.mmr")
@@ -18,7 +18,7 @@ function replaceDataset!(file, path, x)
   file[path] = x
 end
 
-@testset "MMRFormat" begin
+@testset "MMRDataFormat" begin
   @testset "example" begin
     @test validate(EXAMPLE) == String[]
     @test validate(EXAMPLE; schema = loadSchema(SCHEMA)) == String[]
@@ -78,4 +78,13 @@ end
   @test any(contains("channel rx5 is not in /rx/channels"), p)
   @test any(contains("placement c99 is not in /placements"), p)
   @test any(contains("\"spiral\" is not one of"), p)
+end
+
+@testset "bundled schemas" begin
+  published = filter(endswith(".toml"), readdir(joinpath(ROOT, "schema")))
+  @test sort(published) == sort(readdir(joinpath(pkgdir(MMRDataFormat), "schemas")))
+  for f in published
+    format, version = match(r"^(.*)-(\d+\.\d+)\.toml$", f).captures
+    @test read(schemaPath(format, version), String) == read(joinpath(ROOT, "schema", f), String)
+  end
 end

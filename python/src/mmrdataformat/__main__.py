@@ -1,4 +1,4 @@
-"""Command line: python -m mmrformat validate FILE... [--schema SCHEMA.toml] | tree FILE"""
+"""Command line: python -m mmrdataformat validate FILE... [--schema SCHEMA.toml] | tree FILE"""
 import argparse
 import sys
 
@@ -19,7 +19,7 @@ def _print_tree(node, indent=0):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="mmrformat")
+    p = argparse.ArgumentParser(prog="mmrdataformat")
     sub = p.add_subparsers(dest="cmd", required=True)
     v = sub.add_parser("validate", help="check files against their embedded schema or a given one")
     v.add_argument("files", nargs="+")

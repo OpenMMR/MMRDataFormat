@@ -1,0 +1,272 @@
+schema = "mmr-schema/1"
+format = "mmr-processing"
+version = "0.3"
+title = "MMR processing file"
+doc = """
+Processings of one measurement: what an algorithm estimated from it, with the complete configuration
+that produced the estimates. The file `<name>.processings.h5` lies next to the measurement file
+`<name>.mmr`; the measurement file is never changed after it was written. A processing names its
+measurement by id, and may build on an earlier processing (parent).
+
+Estimates are tables with one row per (sensor, mode, frame), (sensor, frame) or (sensor, quantity,
+frame). Values an algorithm produces beyond the fixed columns go to a table `extra` of (row, name, value)
+next to the estimates, with the unit in the name.
+
+Conventions as in the measurement file: SI units in the names, shapes in Julia order, indices from 0,
+times on the measurement clock, strings variable-length UTF-8. Flags are a list of names separated by commas ("" for none).
+"""
+
+[dimensions]
+NF = { doc = "frames processed", scope = "/processings/{processing}" }
+
+[[node]]
+path = "/processings"
+kind = "group"
+doc = "One group per processing, named by its id (UUID)."
+
+[[node]]
+path = "/processings/{processing}"
+kind = "group"
+doc = "One run of an algorithm on (part of) the measurement."
+
+[[node]]
+path = "/processings/{processing}/measurement"
+dtype = "uuid"
+doc = "Id of the measurement (/measurement/id of the measurement file)."
+
+[[node]]
+path = "/processings/{processing}/measurementHash"
+dtype = "string"
+default = ""
+doc = "Hash of the measurement file, if the producer computed one."
+
+[[node]]
+path = "/processings/{processing}/parent"
+dtype = "uuid"
+required = false
+doc = "Processing this one builds on (e.g. tracking on top of a frequency estimate)."
+
+[[node]]
+path = "/processings/{processing}/created"
+dtype = "datetime"
+doc = "When the processing was made (UTC)."
+
+[[node]]
+path = "/processings/{processing}/method"
+dtype = "string"
+doc = "Name of the algorithm (e.g. a Julia type name)."
+
+[[node]]
+path = "/processings/{processing}/configuration"
+dtype = "toml"
+doc = "Complete configuration of the algorithm: enough to run it again on the same data."
+
+[[node]]
+path = "/processings/{processing}/frames"
+dtype = "int64"
+shape = ["NF"]
+doc = "Frames of the measurement that were processed (index in the sequence)."
+
+# ---------------------------------------------------------------- mode estimates
+
+[[node]]
+path = "/processings/{processing}/modes"
+kind = "group"
+required = false
+doc = "Estimates per (sensor, mode, frame)."
+
+[[node]]
+path = "/processings/{processing}/modes/estimates"
+kind = "table"
+doc = "One row per (sensor, mode, frame)."
+[[node.column]]
+name = "sensor"
+dtype = "string"
+[[node.column]]
+name = "mode"
+dtype = "string"
+[[node.column]]
+name = "frame"
+dtype = "int64"
+[[node.column]]
+name = "time_s"
+doc = "Time the estimate refers to."
+[[node.column]]
+name = "fNat_Hz"
+doc = "Natural frequency."
+[[node.column]]
+name = "fInst_Hz"
+default = nan
+doc = "Instantaneous frequency (large amplitudes lower it); NaN if not estimated."
+[[node.column]]
+name = "lambda_per_s"
+default = nan
+doc = "Decay rate of the amplitude; NaN if not estimated."
+[[node.column]]
+name = "amplitude"
+default = nan
+doc = "Amplitude of the modal coordinate, in the unit of the mode (rad or m); NaN if not estimated."
+[[node.column]]
+name = "cov"
+shape = ["3", "3"]
+default = [nan, nan, nan, nan, nan, nan, nan, nan, nan]
+doc = "Covariance of (fNat_Hz, lambda_per_s, amplitude); NaN if not estimated."
+[[node.column]]
+name = "flags"
+dtype = "string"
+default = ""
+doc = "E.g. lowSNR, notConverged, outsideBand."
+
+[[node]]
+path = "/processings/{processing}/modes/projections"
+kind = "table"
+required = false
+doc = """
+Amplitude of each component of the signal basis (e.g. v and u for torsion) in each RX channel, per mode
+estimate: the per-channel signature tracking uses."""
+[[node.column]]
+name = "row"
+dtype = "int64"
+doc = "Row of the estimates table."
+[[node.column]]
+name = "channel"
+dtype = "string"
+[[node.column]]
+name = "basis"
+dtype = "string"
+[[node.column]]
+name = "value"
+doc = "In V."
+
+[[node]]
+path = "/processings/{processing}/modes/extra"
+kind = "table"
+required = false
+doc = "Further values per mode estimate by name (phase psi0_rad, cost per degree of freedom …)."
+[[node.column]]
+name = "row"
+dtype = "int64"
+[[node.column]]
+name = "name"
+dtype = "string"
+[[node.column]]
+name = "value"
+
+# ---------------------------------------------------------------- pose estimates
+
+[[node]]
+path = "/processings/{processing}/poses"
+kind = "group"
+required = false
+doc = "Pose estimates per (sensor, frame)."
+
+[[node]]
+path = "/processings/{processing}/poses/estimates"
+kind = "table"
+doc = "Pose of the sensor frame in the setup frame, one row per (sensor, frame)."
+[[node.column]]
+name = "sensor"
+dtype = "string"
+[[node.column]]
+name = "frame"
+dtype = "int64"
+[[node.column]]
+name = "time_s"
+[[node.column]]
+name = "position_m"
+shape = ["3"]
+[[node.column]]
+name = "u"
+shape = ["3"]
+[[node.column]]
+name = "v"
+shape = ["3"]
+[[node.column]]
+name = "cov"
+shape = ["6", "6"]
+required = false
+doc = "Covariance of position (m) and rotation vector (rad) in the tangent space; absent if not estimated."
+[[node.column]]
+name = "flags"
+dtype = "string"
+default = ""
+
+[[node]]
+path = "/processings/{processing}/poses/extra"
+kind = "table"
+required = false
+doc = "Further values per pose estimate by name (line amplitudes, relative residual …)."
+[[node.column]]
+name = "row"
+dtype = "int64"
+[[node.column]]
+name = "name"
+dtype = "string"
+[[node.column]]
+name = "value"
+
+# ---------------------------------------------------------------- measurands
+
+[[node]]
+path = "/processings/{processing}/sensing"
+kind = "table"
+required = false
+doc = "Measurands derived from the modes (temperature, pressure, viscosity …), one row per (sensor, quantity, frame)."
+[[node.column]]
+name = "sensor"
+dtype = "string"
+[[node.column]]
+name = "quantity"
+dtype = "string"
+[[node.column]]
+name = "frame"
+dtype = "int64"
+[[node.column]]
+name = "time_s"
+[[node.column]]
+name = "value"
+[[node.column]]
+name = "unit"
+dtype = "string"
+doc = "SI symbol of the value."
+[[node.column]]
+name = "uncertainty"
+default = nan
+doc = "Standard uncertainty; NaN if not estimated."
+[[node.column]]
+name = "flags"
+dtype = "string"
+default = ""
+
+# ---------------------------------------------------------------- provenance
+
+[[node]]
+path = "/processings/{processing}/provenance"
+kind = "group"
+doc = "Software that produced the processing."
+
+[[node]]
+path = "/processings/{processing}/provenance/julia"
+dtype = "string"
+default = ""
+
+[[node]]
+path = "/processings/{processing}/provenance/host"
+dtype = "string"
+default = ""
+
+[[node]]
+path = "/processings/{processing}/provenance/configHash"
+dtype = "string"
+default = ""
+
+[[node]]
+path = "/processings/{processing}/provenance/packages"
+kind = "table"
+required = false
+[[node.column]]
+name = "name"
+dtype = "string"
+[[node.column]]
+name = "version"
+dtype = "string"
