@@ -88,3 +88,14 @@ are filled for every row when absent.
   enumerations.
 - A new minor version before 1.0 (0.4) may rename and restructure; readers migrate older files.
 - From 1.0 on, minor versions are additive and major versions breaking.
+
+## Readable form
+
+`<format>-<version>.md` is generated from the schema by `schemaMarkdown` of MMRDataFormat.jl; its tests check
+that the file is up to date. After changing a schema:
+
+```sh
+julia --project=julia -e 'using MMRDataFormat; for f in filter(endswith(".toml"), readdir("schema"; join = true))
+  write(replace(f, ".toml" => ".md"), schemaMarkdown(loadSchema(f))); cp(f, joinpath("julia/schemas", basename(f)); force = true)
+  cp(f, joinpath("python/src/mmrdataformat/schemas", basename(f)); force = true); end'
+```

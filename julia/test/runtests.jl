@@ -86,5 +86,7 @@ end
   for f in published
     format, version = match(r"^(.*)-(\d+\.\d+)\.toml$", f).captures
     @test read(schemaPath(format, version), String) == read(joinpath(ROOT, "schema", f), String)
+    # the readable specification next to the schema is generated from it
+    @test read(joinpath(ROOT, "schema", replace(f, ".toml" => ".md")), String) == schemaMarkdown(loadSchema(schemaPath(format, version)))
   end
 end
