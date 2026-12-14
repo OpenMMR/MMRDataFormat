@@ -3,7 +3,7 @@ format = "mmr-measurement"
 version = "0.3"
 title = "MMR measurement file"
 doc = """
-One measurement with magneto-mechanical resonators (MMRs): the setup, the sensors and their placement,
+One measurement with magneto-mechanical resonators (MMRs) and related wireless magnetic sensors: the setup, the sensors and their placement,
 the planned sequence, what the transmitter was commanded to send, what was measured (receive data and
 monitored TX currents), and when each frame was taken.
 
@@ -332,9 +332,10 @@ doc = "Calibration record of the sensor, free-form."
 path = "/scene/sensors/{sensor}/parameters"
 kind = "table"
 doc = """
-Parameters of the modes, one row per (mode, parameter, source). Parameters: fNat_Hz (natural frequency),
-Q (small-amplitude quality factor), c (magnetic share of the stiffness), k_per_unit2 (quadratic damping
-coefficient, only with the quadratic damping law). A parameter may have several rows of different source,
+Parameters of the modes, one row per (mode, parameter, source). Parameters of every sensor: fNat_Hz
+(natural frequency), Q (small-amplitude quality factor); sensor profiles define further names (mmr: c, the
+magnetic share of the stiffness, and k_per_unit2, the quadratic damping coefficient with the quadratic
+damping law). A parameter may have several rows of different source,
 e.g. in a simulation the true value (simulation) and the value an algorithm is to assume (calibration)."""
 [[node.column]]
 name = "mode"
@@ -373,12 +374,61 @@ dtype = "string"
 name = "law"
 enum = ["linear", "quadratic"]
 
-# ---------------------------------------------------------------- sensor design
+# ---------------------------------------------------------------- modes
+
+[[node]]
+path = "/scene/sensors/{sensor}/modes"
+kind = "group"
+doc = "Resonance modes of the sensor, named by id. A sensor may have several modes."
+
+[[node]]
+path = "/scene/sensors/{sensor}/modes/{mode}"
+kind = "group"
+
+[[node]]
+path = "/scene/sensors/{sensor}/modes/{mode}@order"
+dtype = "int64"
+required = false
+doc = "Position in the list (from 0); without it, the order of the names."
+
+[[node]]
+path = "/scene/sensors/{sensor}/modes/{mode}@type"
+enum = ["torsion", "tilt", "pendulum", "bending", "electrical", "coupled", "unknown"]
+open = true
+doc = "Kind of oscillation: mechanical (torsion, tilt, pendulum, bending) or electrical (a resonant circuit)."
+
+[[node]]
+path = "/scene/sensors/{sensor}/modes/{mode}@unit"
+enum = ["rad", "m", "C"]
+open = true
+default = "rad"
+doc = "Unit of the modal coordinate (C: charge, for electrical modes)."
+
+[[node]]
+path = "/scene/sensors/{sensor}/modes/{mode}/fNat_Hz"
+required = false
+doc = "Nominal natural frequency of the design (the instance's value is in its parameters)."
+
+# ---------------------------------------------------------------- sensor design (profile)
 
 [[node]]
 path = "/scene/sensors/{sensor}/design"
 kind = "group"
-doc = "The sensor's design: moving bodies, fixed magnets and modes, in the sensor frame."
+profile = true
+doc = """
+The sensor's design, defined by a sensor profile: mmr (magneto-mechanical resonators, torsional and
+cantilever; schema mmr-profile-mmr) and further profiles for other sensor types. @id, @name and @version
+identify the design itself."""
+
+[[node]]
+path = "/scene/sensors/{sensor}/design@profile"
+dtype = "string"
+doc = "Name of the sensor profile, e.g. \"mmr\"."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design@profileVersion"
+dtype = "string"
+doc = "Version of the profile schema, e.g. \"0.1\"."
 
 [[node]]
 path = "/scene/sensors/{sensor}/design@id"
@@ -393,222 +443,6 @@ default = ""
 path = "/scene/sensors/{sensor}/design@version"
 dtype = "string"
 default = ""
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies"
-kind = "group"
-doc = "Moving bodies, named by id."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}"
-kind = "group"
-doc = "A rigid moving body: either a magnet (shape and remanence) or a given moment and inertia."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}@order"
-dtype = "int64"
-required = false
-doc = "Position in the list (from 0); without it, the order of the names."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/position_m"
-shape = ["3"]
-default = [0.0, 0.0, 0.0]
-doc = "Origin of the body in the sensor frame."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/u"
-shape = ["3"]
-default = [1.0, 0.0, 0.0]
-doc = "First axis of the body frame in the sensor frame."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/v"
-shape = ["3"]
-default = [0.0, 1.0, 0.0]
-doc = "Second axis of the body frame in the sensor frame."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet"
-kind = "group"
-required = false
-doc = "The body's magnet; without it, moment_Am2 and inertia_kgm2 are given."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet@shape"
-enum = ["sphere", "cylinder", "cube", "ring"]
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/diameter_m"
-required = false
-doc = "Sphere, cylinder."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/height_m"
-required = false
-doc = "Cylinder, ring."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/edge_m"
-required = false
-doc = "Cube."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/outerDiameter_m"
-required = false
-doc = "Ring."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/innerDiameter_m"
-required = false
-doc = "Ring."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/Br_T"
-doc = "Remanence."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/direction"
-shape = ["3"]
-default = [1.0, 0.0, 0.0]
-doc = "Direction of magnetisation in the body frame (unit vector)."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/mass_kg"
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/moment_Am2"
-shape = ["3"]
-required = false
-doc = "Magnetic moment in the body frame (bodies without a magnet)."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/inertia_kgm2"
-shape = ["3", "3"]
-required = false
-doc = "Inertia tensor about the body origin (bodies without a magnet)."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/bodies/{body}/extraInertia_kgm2"
-shape = ["3", "3"]
-required = false
-doc = "Inertia in addition to the magnet's (holder, glue)."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed"
-kind = "group"
-required = false
-doc = "Magnets fixed to the sensor housing, named by id (same nodes as a body's magnet, plus its pose)."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}"
-kind = "group"
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}@order"
-dtype = "int64"
-required = false
-doc = "Position in the list (from 0); without it, the order of the names."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}@shape"
-enum = ["sphere", "cylinder", "cube", "ring"]
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}/diameter_m"
-required = false
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}/height_m"
-required = false
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}/edge_m"
-required = false
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}/outerDiameter_m"
-required = false
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}/innerDiameter_m"
-required = false
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}/Br_T"
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}/direction"
-shape = ["3"]
-default = [1.0, 0.0, 0.0]
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}/mass_kg"
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}/position_m"
-shape = ["3"]
-default = [0.0, 0.0, 0.0]
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}/u"
-shape = ["3"]
-default = [1.0, 0.0, 0.0]
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/fixed/{magnet}/v"
-shape = ["3"]
-default = [0.0, 1.0, 0.0]
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/modes"
-kind = "group"
-doc = "Oscillation modes of the design, named by id. A sensor may have several modes and several bodies."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/modes/{mode}"
-kind = "group"
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/modes/{mode}@order"
-dtype = "int64"
-required = false
-doc = "Position in the list (from 0); without it, the order of the names."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/modes/{mode}@type"
-enum = ["torsion", "tilt", "pendulum", "bending", "coupled", "unknown"]
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/modes/{mode}@unit"
-enum = ["rad", "m"]
-default = "rad"
-doc = "Unit of the modal coordinate."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/modes/{mode}/fNat_Hz"
-required = false
-doc = "Nominal natural frequency of the design (the instance's value is in its parameters)."
-
-[[node]]
-path = "/scene/sensors/{sensor}/design/modes/{mode}/shape"
-kind = "table"
-doc = "Mode shape: how each moving body moves per unit of the modal coordinate."
-[[node.column]]
-name = "body"
-dtype = "string"
-[[node.column]]
-name = "axis"
-shape = ["3"]
-default = [0.0, 0.0, 0.0]
-doc = "Rotation axis (body frame); its length scales the rotation."
-[[node.column]]
-name = "scale"
-default = 1.0
-[[node.column]]
-name = "translation_m"
-shape = ["3"]
-default = [0.0, 0.0, 0.0]
 
 # ---------------------------------------------------------------- pose and motion
 
@@ -712,7 +546,7 @@ shape = ["TM"]
 [[node]]
 path = "/scene/sensors/{sensor}/motion/{mode}/phi"
 shape = ["TM"]
-doc = "Modal coordinate, in the unit of the mode (rad or m)."
+doc = "Modal coordinate, in the unit of the mode."
 
 [[node]]
 path = "/scene/sensors/{sensor}/motion/{mode}/phiDot"

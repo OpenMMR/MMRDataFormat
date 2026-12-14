@@ -34,6 +34,9 @@ function schemaMarkdown(s::FileSchema)
     println(io, "## `$g`\n")
     spec === nothing || isempty(spec.doc) || println(io, strip(spec.doc), "\n")
     spec === nothing || spec.required || println(io, "*Optional", sinceText(s, spec), ".*\n")
+    spec !== nothing && spec.profile &&
+      println(io, "*Profile mount point: the rest of its content is defined by the profile schema named by its ",
+              "attributes `@profile` and `@profileVersion`.*\n")
     isempty(members) && continue
     println(io, "| Name | Kind | Type | Shape | Required | Description |\n|---|---|---|---|---|---|")
     for n in members

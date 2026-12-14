@@ -47,6 +47,7 @@ Each `[[node]]` describes one HDF5 object. Keys:
 | `doc` | Description | |
 | `chunk`, `deflate` | HDF5 storage hints for writers (one chunk entry per dimension; `"1"` or a dimension name) | none |
 | `rows` | For `kind = "table"`: a dimension that the number of rows binds (the rows of `/setup/rxChannels` are the `C` of `/rx/data`) | none |
+| `profile` | For `kind = "group"`: `true` makes the group a profile mount point (see below) | `false` |
 | `column` | For `kind = "table"`: the columns, each with `name` and the keys `dtype`, `enum`, `open`, `shape`, `unit`, `required`, `default`, `since`, `doc` | |
 
 **Shapes and NumPy.** Shapes are given in Julia order. C, NumPy and h5py see them reversed: a dataset of shape
@@ -55,6 +56,16 @@ Each `[[node]]` describes one HDF5 object. Keys:
 **Tables.** A table is a group with one dataset per column, all with the same number of rows. The rows are an
 extra last dimension of every column (in Julia order; the first axis in NumPy). Optional columns with a default
 are filled for every row when absent.
+
+**Profiles.** Some content depends on the kind of thing described: the design of an MMR has magnets and
+mode shapes, that of an LC sensor a coil and a capacitance. A group with `profile = true` is a mount point for
+such content. The schema itself declares only some nodes below it, at least the attributes `@profile` and
+`@profileVersion`; these name a **profile schema**, an ordinary schema file with `format =
+"mmr-profile-<name>"` whose paths are relative to the mount point (`/bodies` in the profile is
+`<mount>/bodies` in the file). Its dimensions are its own. Every file embeds the text of each profile schema it
+uses as `/profileSchemas/<name>-<version>` (next to `/schema`), so it stays self-describing. A reader checks
+the content against the embedded (or a known) profile schema; for a profile it does not know, it keeps the
+content unchecked and reports the mount point as unknown.
 
 **Variants.** Where a node comes in variants (a waveform is `off`, `tones`, `chirp` or `samples`), an attribute
 `kind` with a closed enumeration names the variant, and the schema lists the nodes of every variant as optional.
@@ -81,6 +92,7 @@ are filled for every row when absent.
    length within its scope.
 5. The columns of a table have one number of rows.
 6. Nodes the schema does not know are allowed; readers keep them (they may come from a newer patch version).
+7. The content of a profile mount point follows the profile schema its attributes name, by the same rules.
 
 ## Versions
 

@@ -2,7 +2,7 @@
 
 Format `mmr-measurement`, version 0.3.0, schema language `mmr-schema/1`. Generated from the schema; do not edit.
 
-One measurement with magneto-mechanical resonators (MMRs): the setup, the sensors and their placement,
+One measurement with magneto-mechanical resonators (MMRs) and related wireless magnetic sensors: the setup, the sensors and their placement,
 the planned sequence, what the transmitter was commanded to send, what was measured (receive data and
 monitored TX currents), and when each frame was taken.
 
@@ -233,9 +233,10 @@ A built sensor: its design, the parameters of its modes, and its pose.
 | `@serial` | attribute | `string` | scalar | no, default empty |  |
 | `@notes` | attribute | `string` | scalar | no, default empty |  |
 | `calibration` | dataset | `toml` | scalar | no | Calibration record of the sensor, free-form. |
-| `parameters` | table |  |  | yes | Parameters of the modes, one row per (mode, parameter, source). Parameters: fNat_Hz (natural frequency), Q (small-amplitude quality factor), c (magnetic share of the stiffness), k_per_unit2 (quadratic damping coefficient, only with the quadratic damping law). A parameter may have several rows of different source, e.g. in a simulation the true value (simulation) and the value an algorithm is to assume (calibration). |
+| `parameters` | table |  |  | yes | Parameters of the modes, one row per (mode, parameter, source). Parameters of every sensor: fNat_Hz (natural frequency), Q (small-amplitude quality factor); sensor profiles define further names (mmr: c, the magnetic share of the stiffness, and k_per_unit2, the quadratic damping coefficient with the quadratic damping law). A parameter may have several rows of different source, e.g. in a simulation the true value (simulation) and the value an algorithm is to assume (calibration). |
 | `dampingLaw` | table |  |  | no | Damping law of each mode; modes not listed are damped linearly. |
-| `design` | group |  |  | yes | The sensor's design: moving bodies, fixed magnets and modes, in the sensor frame. |
+| `modes` | group |  |  | yes | Resonance modes of the sensor, named by id. A sensor may have several modes. |
+| `design` | group |  |  | yes | The sensor's design, defined by a sensor profile: mmr (magneto-mechanical resonators, torsional and cantilever; schema mmr-profile-mmr) and further profiles for other sensor types. @id, @name and @version identify the design itself. |
 | `pose` | group |  |  | yes | Known pose of the sensor frame in the setup frame: fixed (one pose, no times_s), a trajectory (one pose per time in times_s), or unknown (none known). A guess and a region may be given in any case, as prior knowledge for estimation. |
 | `motion` | group |  |  | no | Motion of the modes over time, named by mode (simulations). |
 
@@ -261,116 +262,38 @@ One dataset per column, all with the same number of rows R (the last dimension).
 | `mode` | `string` | [R] | yes |  |
 | `law` | one of: `linear`, `quadratic` | [R] | yes |  |
 
-## `/scene/sensors/{sensor}/design`
+## `/scene/sensors/{sensor}/modes`
 
-The sensor's design: moving bodies, fixed magnets and modes, in the sensor frame.
-
-| Name | Kind | Type | Shape | Required | Description |
-|---|---|---|---|---|---|
-| `@id` | attribute | `string` | scalar | yes |  |
-| `@name` | attribute | `string` | scalar | no, default empty |  |
-| `@version` | attribute | `string` | scalar | no, default empty |  |
-| `bodies` | group |  |  | yes | Moving bodies, named by id. |
-| `fixed` | group |  |  | no | Magnets fixed to the sensor housing, named by id (same nodes as a body's magnet, plus its pose). |
-| `modes` | group |  |  | yes | Oscillation modes of the design, named by id. A sensor may have several modes and several bodies. |
-
-## `/scene/sensors/{sensor}/design/bodies`
-
-Moving bodies, named by id.
-
-| Name | Kind | Type | Shape | Required | Description |
-|---|---|---|---|---|---|
-| `{body}` | group |  |  | yes | A rigid moving body: either a magnet (shape and remanence) or a given moment and inertia. |
-
-## `/scene/sensors/{sensor}/design/bodies/{body}`
-
-A rigid moving body: either a magnet (shape and remanence) or a given moment and inertia.
-
-| Name | Kind | Type | Shape | Required | Description |
-|---|---|---|---|---|---|
-| `@order` | attribute | `int64` | scalar | no | Position in the list (from 0); without it, the order of the names. |
-| `position_m` | dataset | `float64` | [3] | no, default `[0.0, 0.0, 0.0]` | Origin of the body in the sensor frame. |
-| `u` | dataset | `float64` | [3] | no, default `[1.0, 0.0, 0.0]` | First axis of the body frame in the sensor frame. |
-| `v` | dataset | `float64` | [3] | no, default `[0.0, 1.0, 0.0]` | Second axis of the body frame in the sensor frame. |
-| `magnet` | group |  |  | no | The body's magnet; without it, moment_Am2 and inertia_kgm2 are given. |
-| `moment_Am2` | dataset | `float64` | [3] | no | Magnetic moment in the body frame (bodies without a magnet). |
-| `inertia_kgm2` | dataset | `float64` | [3, 3] | no | Inertia tensor about the body origin (bodies without a magnet). |
-| `extraInertia_kgm2` | dataset | `float64` | [3, 3] | no | Inertia in addition to the magnet's (holder, glue). |
-
-## `/scene/sensors/{sensor}/design/bodies/{body}/magnet`
-
-The body's magnet; without it, moment_Am2 and inertia_kgm2 are given.
-
-*Optional.*
-
-| Name | Kind | Type | Shape | Required | Description |
-|---|---|---|---|---|---|
-| `@shape` | attribute | one of: `sphere`, `cylinder`, `cube`, `ring` | scalar | yes |  |
-| `diameter_m` | dataset | `float64` | scalar | no | Sphere, cylinder. |
-| `height_m` | dataset | `float64` | scalar | no | Cylinder, ring. |
-| `edge_m` | dataset | `float64` | scalar | no | Cube. |
-| `outerDiameter_m` | dataset | `float64` | scalar | no | Ring. |
-| `innerDiameter_m` | dataset | `float64` | scalar | no | Ring. |
-| `Br_T` | dataset | `float64` | scalar | yes | Remanence. |
-| `direction` | dataset | `float64` | [3] | no, default `[1.0, 0.0, 0.0]` | Direction of magnetisation in the body frame (unit vector). |
-| `mass_kg` | dataset | `float64` | scalar | yes |  |
-
-## `/scene/sensors/{sensor}/design/fixed`
-
-Magnets fixed to the sensor housing, named by id (same nodes as a body's magnet, plus its pose).
-
-*Optional.*
-
-| Name | Kind | Type | Shape | Required | Description |
-|---|---|---|---|---|---|
-| `{magnet}` | group |  |  | yes |  |
-
-## `/scene/sensors/{sensor}/design/fixed/{magnet}`
-
-| Name | Kind | Type | Shape | Required | Description |
-|---|---|---|---|---|---|
-| `@order` | attribute | `int64` | scalar | no | Position in the list (from 0); without it, the order of the names. |
-| `@shape` | attribute | one of: `sphere`, `cylinder`, `cube`, `ring` | scalar | yes |  |
-| `diameter_m` | dataset | `float64` | scalar | no |  |
-| `height_m` | dataset | `float64` | scalar | no |  |
-| `edge_m` | dataset | `float64` | scalar | no |  |
-| `outerDiameter_m` | dataset | `float64` | scalar | no |  |
-| `innerDiameter_m` | dataset | `float64` | scalar | no |  |
-| `Br_T` | dataset | `float64` | scalar | yes |  |
-| `direction` | dataset | `float64` | [3] | no, default `[1.0, 0.0, 0.0]` |  |
-| `mass_kg` | dataset | `float64` | scalar | yes |  |
-| `position_m` | dataset | `float64` | [3] | no, default `[0.0, 0.0, 0.0]` |  |
-| `u` | dataset | `float64` | [3] | no, default `[1.0, 0.0, 0.0]` |  |
-| `v` | dataset | `float64` | [3] | no, default `[0.0, 1.0, 0.0]` |  |
-
-## `/scene/sensors/{sensor}/design/modes`
-
-Oscillation modes of the design, named by id. A sensor may have several modes and several bodies.
+Resonance modes of the sensor, named by id. A sensor may have several modes.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
 | `{mode}` | group |  |  | yes |  |
 
-## `/scene/sensors/{sensor}/design/modes/{mode}`
+## `/scene/sensors/{sensor}/modes/{mode}`
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
 | `@order` | attribute | `int64` | scalar | no | Position in the list (from 0); without it, the order of the names. |
-| `@type` | attribute | one of: `torsion`, `tilt`, `pendulum`, `bending`, `coupled`, `unknown` | scalar | yes |  |
-| `@unit` | attribute | one of: `rad`, `m` | scalar | no, default `"rad"` | Unit of the modal coordinate. |
+| `@type` | attribute | one of (or other): `torsion`, `tilt`, `pendulum`, `bending`, `electrical`, `coupled`, `unknown` | scalar | yes | Kind of oscillation: mechanical (torsion, tilt, pendulum, bending) or electrical (a resonant circuit). |
+| `@unit` | attribute | one of (or other): `rad`, `m`, `C` | scalar | no, default `"rad"` | Unit of the modal coordinate (C: charge, for electrical modes). |
 | `fNat_Hz` | dataset | `float64` | scalar | no | Nominal natural frequency of the design (the instance's value is in its parameters). |
-| `shape` | table |  |  | yes | Mode shape: how each moving body moves per unit of the modal coordinate. |
 
-### Table `/scene/sensors/{sensor}/design/modes/{mode}/shape`
+## `/scene/sensors/{sensor}/design`
 
-One dataset per column, all with the same number of rows R (the last dimension).
+The sensor's design, defined by a sensor profile: mmr (magneto-mechanical resonators, torsional and
+cantilever; schema mmr-profile-mmr) and further profiles for other sensor types. @id, @name and @version
+identify the design itself.
 
-| Column | Type | Shape | Required | Description |
-|---|---|---|---|---|
-| `body` | `string` | [R] | yes |  |
-| `axis` | `float64` | [3, R] | no, default `[0.0, 0.0, 0.0]` | Rotation axis (body frame); its length scales the rotation. |
-| `scale` | `float64` | [R] | no, default `1.0` |  |
-| `translation_m` | `float64` | [3, R] | no, default `[0.0, 0.0, 0.0]` |  |
+*Profile mount point: the rest of its content is defined by the profile schema named by its attributes `@profile` and `@profileVersion`.*
+
+| Name | Kind | Type | Shape | Required | Description |
+|---|---|---|---|---|---|
+| `@profile` | attribute | `string` | scalar | yes | Name of the sensor profile, e.g. "mmr". |
+| `@profileVersion` | attribute | `string` | scalar | yes | Version of the profile schema, e.g. "0.1". |
+| `@id` | attribute | `string` | scalar | yes |  |
+| `@name` | attribute | `string` | scalar | no, default empty |  |
+| `@version` | attribute | `string` | scalar | no, default empty |  |
 
 ## `/scene/sensors/{sensor}/pose`
 
@@ -419,7 +342,7 @@ Motion of the modes over time, named by mode (simulations).
 |---|---|---|---|---|---|
 | `@source` | attribute | one of (or other): `simulation` | scalar | no, default `"simulation"` |  |
 | `times_s` | dataset | `float64` | [TM] | yes |  |
-| `phi` | dataset | `float64` | [TM] | yes | Modal coordinate, in the unit of the mode (rad or m). |
+| `phi` | dataset | `float64` | [TM] | yes | Modal coordinate, in the unit of the mode. |
 | `phiDot` | dataset | `float64` | [TM] | yes | Its rate, per second. |
 
 ## `/sequence`
