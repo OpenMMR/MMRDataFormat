@@ -25,6 +25,10 @@ their tests check that the copies are identical.
 | Processings of a measurement | [mmr-processing-0.3](schema/mmr-processing-0.3.md) | `.processings.h5`, next to the measurement |
 | Coil system (draft, not yet embedded in measurements) | [mmr-coils-0.1](schema/mmr-coils-0.1.md) | `.coils.toml` or HDF5 |
 
+The design of a sensor follows a **sensor profile**, a schema of its own mounted at
+`/scene/sensors/{sensor}/design`: [mmr-profile-mmr-0.1](schema/mmr-profile-mmr-0.1.md) for magneto-mechanical
+resonators (torsional and cantilever). Further profiles (LC sensors) follow.
+
 Every file is HDF5 and embeds the schema it was written with (dataset `/schema`), so it can be checked and
 documented without the program that wrote it.
 
