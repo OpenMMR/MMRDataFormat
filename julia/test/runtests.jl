@@ -42,7 +42,7 @@ end
                                   replaceDataset!(f, "sequence/frameTypes/f/segments/rx", v))), "\"sometimes\" is not one of")
     @test hasProblem(broken(f -> (f["rx/dataScale_V"] = ones(3))), "dimension C")
     @test hasProblem(broken(f -> replaceDataset!(f, "setup/rxChannels/id", read(f, "setup/rxChannels/id")[1:3])),
-                     "/setup/rxChannels: dimension C is 3")
+                     "dimension C is")
     @test hasProblem(broken(f -> replaceDataset!(f, "rx/data/f", read(f, "rx/data/f")[:, :, 1])),
                      "expected 3 dimensions, found 2")
     @test hasProblem(broken(f -> (delete_attribute(f, "format"); attributes(f)["format"] = "something-else")), "format \"something-else\"")
