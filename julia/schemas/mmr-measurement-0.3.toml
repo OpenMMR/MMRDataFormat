@@ -44,8 +44,6 @@ F = { doc = "recorded frames of one frame type", scope = "/rx/data/{frameType}" 
 SM = { doc = "stored samples per frame of one frame type (monitor)", scope = "/rx/monitor/{frameType}" }
 FM = { doc = "recorded frames of one frame type (monitor)", scope = "/rx/monitor/{frameType}" }
 P = "entries of the frame pattern"
-NFq = { doc = "frequencies of a sampled transfer function", scope = "/setup/transferFunctions/{name}" }
-CH = { doc = "channels of a sampled transfer function", scope = "/setup/transferFunctions/{name}" }
 D = "decimations the DAQ allows"
 A = "actuator channels of the controller"
 K = { doc = "currents of a static program (1, or one per frame)", scope = "/sequence/static/{channel}" }
@@ -160,7 +158,7 @@ dtype = "string"
 [[node.column]]
 name = "source"
 dtype = "int64"
-doc = "Source of the channel in its field system."
+doc = "Transmit channel of the field systems that the channel drives: row of /tx/channels, counted from 1."
 [[node.column]]
 name = "maxCurrent_A"
 default = inf
@@ -228,60 +226,13 @@ doc = "Field system of each receive mode, named by the mode."
 
 [[node]]
 path = "/setup/fieldSystems/{receiveMode}"
-dtype = "toml"
-doc = """
-Coils, their positions, receive weights and transfer functions, as MagneticFieldConfigurator's field system
-file. In the file, `tfPath` of a sampled transfer function is the name of its group in /setup/transferFunctions."""
-
-[[node]]
-path = "/setup/transferFunctions"
 kind = "group"
-required = false
+embed = "mmr-coils-0.1"
 doc = """
-Measured, frequency-dependent transfer functions the field systems refer to, so that the file holds
-everything needed to interpret the data. Named by the file name the configuration gives them (without
-directories, e.g. calibRX.h5)."""
-
-[[node]]
-path = "/setup/transferFunctions/{name}"
-kind = "group"
-doc = "One sampled transfer function: a complex value per channel and frequency, interpolated linearly."
-
-[[node]]
-path = "/setup/transferFunctions/{name}@role"
-enum = ["rx", "tx", "feedthrough"]
-open = true
-doc = "Receive path, transmit path, or TX→RX feedthrough."
-
-[[node]]
-path = "/setup/transferFunctions/{name}@unit"
-dtype = "string"
-default = ""
-doc = "Unit of the amplitude (output per input of the path, e.g. V/A)."
-
-[[node]]
-path = "/setup/transferFunctions/{name}@measured"
-dtype = "datetime"
-required = false
-doc = "When the transfer function was measured."
-
-[[node]]
-path = "/setup/transferFunctions/{name}@source"
-dtype = "string"
-default = ""
-doc = "How it was obtained (procedure, instrument, file)."
-
-[[node]]
-path = "/setup/transferFunctions/{name}/frequencies_Hz"
-shape = ["NFq"]
-
-[[node]]
-path = "/setup/transferFunctions/{name}/amplitude"
-shape = ["CH", "NFq"]
-
-[[node]]
-path = "/setup/transferFunctions/{name}/phase_rad"
-shape = ["CH", "NFq"]
+The coil system of the receive mode (format mmr-coils 0.1): coils and their positions, transmit and receive
+channels with their weights, the transmit and receive responses over frequency, and the feedthrough. Transmit
+channel `source` of /setup/txChannels is the row of /tx/channels counted from 1; receive channels are in the
+order of /rx/channels."""
 
 # ================================================================ scene
 

@@ -4,9 +4,10 @@
 # reads and writes such trees. A tree is a Dict per group (attributes under "@name"), the decoded value
 # per dataset, and a Dict of columns per table.
 #
-# A group node with `profile = true` is a mount point: its content (apart from the nodes the schema itself
-# declares below it) is defined by a profile schema, named by the group's attributes @profile and
-# @profileVersion. Profile schemas are ordinary schemas whose paths are relative to the mount point.
+# A group node can mount another schema: its content (apart from the nodes the schema itself declares below
+# it) is defined by that schema, whose paths are relative to the mount point. With `profile = true` the
+# group's attributes @profile and @profileVersion name a profile schema (format mmr-profile-<name>); with
+# `embed = "<format>-<major.minor>"` the schema is fixed (e.g. a coil system, mmr-coils-0.1).
 #
 # Shapes are given in Julia's order (first index fastest); C and NumPy readers see them reversed.
 
@@ -16,7 +17,7 @@ const SCHEMA_DTYPES = ("float32", "float64", "int16", "int32", "int64", "uint8",
 const SCHEMA_NUMBERS = Dict("float32" => Float32, "float64" => Float64, "int16" => Int16, "int32" => Int32,
                            "int64" => Int64, "uint8" => UInt8)
 const SCHEMA_NODE_KEYS = ("path", "kind", "dtype", "enum", "open", "shape", "unit", "required", "default", "since", "doc",
-                          "column", "chunk", "deflate", "rows", "profile")
+                          "column", "chunk", "deflate", "rows", "profile", "embed")
 const SCHEMA_COLUMN_KEYS = ("name", "dtype", "enum", "open", "shape", "unit", "required", "default", "since", "doc")
 
 "One node of a schema; for a table, `columns` holds its columns (`path` is the column name; the rows are an extra last dimension) and `rows` the dimension its row count binds."
@@ -39,7 +40,10 @@ struct NodeSpec
   dtypes::Vector{String}     # element types allowed; values of another type are converted to the first (dtype)
   rows::String
   profile::Bool              # a mount point for a profile schema
+  embed::String              # a mount point for this schema ("<format>-<major.minor>"), or ""
 end
+
+isMount(spec) = spec.profile || !isempty(spec.embed)
 
 """
     FileSchema(text) / loadSchema(path)
@@ -109,12 +113,15 @@ function nodeSpec(n::AbstractDict, version, dims; column = false)
   columns = [nodeSpec(c, version, dims; column = true) for c in get(n, "column", [])]
   kind === :table && isempty(columns) && throw(ArgumentError("schema, $where_: a table needs columns"))
   profile = Bool(get(n, "profile", false))
-  !profile || kind === :group || throw(ArgumentError("schema, $where_: only a group can be a profile mount point"))
+  embed = String(get(n, "embed", ""))
+  !(profile || !isempty(embed)) || kind === :group || throw(ArgumentError("schema, $where_: only a group can be a mount point"))
+  !(profile && !isempty(embed)) || throw(ArgumentError("schema, $where_: profile and embed exclude each other"))
+  isempty(embed) || splitSchemaName(embed) !== nothing || throw(ArgumentError("schema, $where_: embed is \"<format>-<major.minor>\""))
   chunk = String.(string.(get(n, "chunk", String[])))
   isempty(chunk) || length(chunk) == length(shape) || throw(ArgumentError("schema, $where_: chunk must have one entry per dimension"))
   return NodeSpec(path, kind, dtype, enum, Bool(get(n, "open", false)), shape, String(get(n, "unit", "")), required,
                   get(n, "default", nothing), since, String(get(n, "doc", "")), columns, chunk, Int(get(n, "deflate", 0)),
-                  pathPattern(path), dtypes, rows, profile)
+                  pathPattern(path), dtypes, rows, profile, embed)
 end
 
 "First version of the minor series of `v` (0.3.0 for 0.3.2): readers of the series read all of its files."
@@ -244,7 +251,7 @@ end
 # ---------------------------------------------------------------- trees
 
 """
-    checkTree(schema, tree; version = schema.version, decode = false, profiles = bundledProfile, used = nothing)
+    checkTree(schema, tree; version = schema.version, decode = false, schemas = bundledSchema, used = nothing)
       -> (tree, problems, unknown)
 
 Check a tree against the schema: element types, enumerations, shapes and dimensions, required nodes
@@ -252,14 +259,14 @@ Check a tree against the schema: element types, enumerations, shapes and dimensi
 missing optional nodes with a default (or newer than `version`) get it. Nodes the schema does not know
 are kept and listed in `unknown`.
 
-The content of a profile mount point is checked against `profiles(name, version)` (a `FileSchema`, or
-`nothing` if the profile is not known: then the content is kept unchecked and the mount point listed in
-`unknown`). The profiles found are added to `used` (a `Set` of (name, version)) if given.
+The content of a mount point is checked against `schemas(format, version)` (a `FileSchema`, or `nothing` if
+the schema is not known: then the content is kept unchecked and the mount point listed in `unknown`). The
+schemas found are added to `used` (a `Set` of (format, version)) if given.
 """
 function checkTree(s::FileSchema, tree::AbstractDict; version::VersionNumber = s.version, decode::Bool = false,
-                   profiles = bundledProfile, used = nothing)
+                   schemas = bundledSchema, used = nothing)
   errs = String[]; unknown = String[]; dims = Dict{Tuple{String,String},Int}()
-  ctx = (errs = errs, unknown = unknown, dims = dims, decode = decode, profiles = profiles, used = used)
+  ctx = (errs = errs, unknown = unknown, dims = dims, decode = decode, schemas = schemas, used = used)
   out = walkTree(s, tree, "", ctx)
   # required nodes and defaults, for every instance of their parent
   for spec in s.nodes
@@ -316,8 +323,8 @@ function walkTree(s, node::AbstractDict, path, ctx)
     elseif spec.kind === :group
       if !(v isa AbstractDict)
         push!(ctx.errs, "$p: expected a group"); out[key] = v
-      elseif spec.profile
-        out[key] = walkProfile(s, v, p, ctx)
+      elseif isMount(spec)
+        out[key] = walkMount(s, spec, v, p, ctx)
       else
         out[key] = walkTree(s, v, p, ctx)
       end
@@ -340,23 +347,38 @@ function profileOf(v::AbstractDict)
   return (String(name), String(ver))
 end
 
-# Splits a mount point's content into the nodes the outer schema declares and the profile's.
+"\"mmr-coils-0.1\" as (\"mmr-coils\", \"0.1\"); nothing if it has no version."
+function splitSchemaName(name::AbstractString)
+  i = findlast('-', name)
+  i === nothing && return nothing
+  tryparse(VersionNumber, name[i+1:end]) === nothing && return nothing
+  return (String(name[1:i-1]), String(name[i+1:end]))
+end
+
+"Schema mounted at a mount point with content `v`, as (format, version) strings; nothing if not named."
+function mountedSchema(spec, v::AbstractDict)
+  isempty(spec.embed) || return splitSchemaName(spec.embed)
+  pr = profileOf(v)
+  return pr === nothing ? nothing : ("mmr-profile-" * pr[1], pr[2])
+end
+
+# Splits a mount point's content into the nodes the outer schema declares and the mounted schema's.
 isOuterNode(s, path, key) = nodeFor(s, childPath(path, String(key))) !== nothing
 
-function walkProfile(s, v, path, ctx)
+function walkMount(s, spec, v, path, ctx)
   out = walkTree(s, Dict(k => x for (k, x) in v if isOuterNode(s, path, k)), path, ctx)
   inner = Dict{String,Any}(String(k) => x for (k, x) in v if !isOuterNode(s, path, k))
-  pr = profileOf(v)
-  ps = pr === nothing ? nothing : ctx.profiles(pr...)
-  if ps === nothing
-    isempty(inner) || push!(ctx.unknown, pr === nothing ? "$path (no profile named)" : "$path (profile $(pr[1]) $(pr[2]))")
+  m = mountedSchema(spec, v)
+  ms = m === nothing ? nothing : ctx.schemas(m...)
+  if ms === nothing
+    isempty(inner) || push!(ctx.unknown, m === nothing ? "$path (no profile named)" : "$path ($(m[1]) $(m[2]))")
     merge!(out, inner)
     return out
   end
-  ctx.used === nothing || push!(ctx.used, pr)
-  sub, errs, unknown = checkTree(ps, inner; version = VersionNumber(pr[2]), decode = ctx.decode,
-                                 profiles = ctx.profiles, used = ctx.used)
-  append!(ctx.errs, path .* errs)                 # profile paths are relative to the mount point
+  ctx.used === nothing || push!(ctx.used, m)
+  sub, errs, unknown = checkTree(ms, inner; version = VersionNumber(m[2]), decode = ctx.decode,
+                                 schemas = ctx.schemas, used = ctx.used)
+  append!(ctx.errs, path .* errs)                 # paths of the mounted schema are relative to the mount point
   append!(ctx.unknown, path .* unknown)
   merge!(out, sub)
   return out
@@ -388,12 +410,12 @@ function walkTable(s, spec, v, path, errs, dims, decode)
   return out
 end
 
-"The profile schema of that name and version bundled with this package (`schema/mmr-profile-<name>-<version>.toml`), or nothing."
-function bundledProfile(name::AbstractString, version::AbstractString)
+"The schema of that format and version bundled with this package (`schemas/<format>-<major.minor>.toml`), or nothing."
+function bundledSchema(format::AbstractString, version::AbstractString)
   v = tryparse(VersionNumber, version)
   v === nothing && return nothing
-  path = schemaPath("mmr-profile-" * name, "$(v.major).$(v.minor)")
+  path = schemaPath(format, "$(v.major).$(v.minor)")
   isfile(path) || return nothing
-  ps = loadSchema(path)
-  return ps.format == "mmr-profile-" * name ? ps : nothing
+  ms = loadSchema(path)
+  return ms.format == format ? ms : nothing
 end

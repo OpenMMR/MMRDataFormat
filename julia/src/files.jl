@@ -29,9 +29,8 @@ function putAttribute!(g, key, x::AbstractString)
 end
 putAttribute!(g, key, x) = (HDF5.attributes(g)[key] = x)
 
-# Writes one node; below a profile mount point the profile's schema (paths relative to the mount) encodes
-# the values.
-function writeNode(g, s::FileSchema, key, x, path, profiles)
+# Writes one node; below a mount point the mounted schema (paths relative to the mount) encodes the values.
+function writeNode(g, s::FileSchema, key, x, path, schemas)
   spec = nodeFor(s, path)
   if startswith(key, "@")
     putAttribute!(g, key[2:end], spec === nothing ? x : encodeValue(spec, x, path))
@@ -43,14 +42,14 @@ function writeNode(g, s::FileSchema, key, x, path, profiles)
     end
   elseif x isa AbstractDict && !(spec !== nothing && spec.dtype == "toml")
     h = HDF5.create_group(g, key)
-    pr = spec !== nothing && spec.profile ? profileOf(x) : nothing
-    ps = pr === nothing ? nothing : profiles(pr...)
+    m = spec !== nothing && isMount(spec) ? mountedSchema(spec, x) : nothing
+    ms = m === nothing ? nothing : schemas(m...)
     for (k, v) in sort!(collect(x); by = first)
       k = String(k)
-      if ps === nothing || isOuterNode(s, path, k)
-        writeNode(h, s, k, v, childPath(path, k), profiles)
+      if ms === nothing || isOuterNode(s, path, k)
+        writeNode(h, s, k, v, childPath(path, k), schemas)
       else
-        writeNode(h, ps, k, v, childPath("", k), profiles)
+        writeNode(h, ms, k, v, childPath("", k), schemas)
       end
     end
   elseif spec === nothing || spec.kind === :group
@@ -70,16 +69,17 @@ function writeNode(g, s::FileSchema, key, x, path, profiles)
 end
 
 """
-    writeSchemaFile(path, schema, tree; profiles = bundledProfile)
+    writeSchemaFile(path, schema, tree; schemas = bundledSchema)
 
 Write `tree` as an HDF5 file of `schema`'s format: the root attributes `format` and `version`, the
-schema text as `/schema`, the text of every profile schema used as `/profileSchemas/<name>-<version>`, and
+schema text as `/schema`, the text of every mounted schema used (profiles, embedded formats) as
+`/subschemas/<format>-<version>`, and
 every node of the tree. The tree is checked first; problems are an `ArgumentError` listing them. The file
 is written next to `path` and renamed when complete.
 """
-function writeSchemaFile(path::AbstractString, s::FileSchema, tree::AbstractDict; profiles = bundledProfile)
+function writeSchemaFile(path::AbstractString, s::FileSchema, tree::AbstractDict; schemas = bundledSchema)
   used = Set{Tuple{String,String}}()
-  _, errs, _ = checkTree(s, tree; profiles, used)
+  _, errs, _ = checkTree(s, tree; schemas, used)
   isempty(errs) || throw(ArgumentError("$(s.format) $(s.version): " * join(errs, "; ")))
   tmp = path * ".part"
   try
@@ -88,15 +88,15 @@ function writeSchemaFile(path::AbstractString, s::FileSchema, tree::AbstractDict
       putAttribute!(f, "version", string(s.version))
       putValue!(f, "schema", s.text)
       if !isempty(used)
-        g = HDF5.create_group(f, "profileSchemas")
-        for (name, ver) in sort!(collect(used))
-          putValue!(g, "$name-$ver", profiles(name, ver).text)
+        g = HDF5.create_group(f, "subschemas")
+        for (format, ver) in sort!(collect(used))
+          putValue!(g, "$format-$ver", schemas(format, ver).text)
         end
       end
       for (k, v) in sort!(collect(tree); by = first)
         key = String(k)
-        key in ("@format", "@version", "schema", "profileSchemas") && continue
-        writeNode(f, s, key, v, "/" * key, profiles)
+        key in ("@format", "@version", "schema", "subschemas") && continue
+        writeNode(f, s, key, v, "/" * key, schemas)
       end
     end
   catch
@@ -110,10 +110,10 @@ end
 "The schema a file carries in its dataset `/schema`."
 embeddedSchema(path::AbstractString) = FileSchema(HDF5.h5open(f -> read(f, "schema"), path, "r"))
 
-# Profile schemas a file carries in /profileSchemas, falling back to the bundled ones.
-function fileProfiles(texts::AbstractDict)
+# Mounted schemas a file carries in /subschemas, falling back to the bundled ones.
+function fileSchemas(texts::AbstractDict)
   embedded = Dict{String,FileSchema}(String(k) => FileSchema(String(v)) for (k, v) in texts if v isa AbstractString)
-  return (name, ver) -> get(() -> bundledProfile(name, ver), embedded, "$name-$ver")
+  return (format, ver) -> get(() -> bundledSchema(format, ver), embedded, "$format-$ver")
 end
 
 """
@@ -122,8 +122,8 @@ end
 
 Read a file and check it against `schema`. The file's format must be the schema's and its version must have
 the same major and minor number (0.3.x for a schema 0.3.y). Values are decoded and missing optional nodes get
-their default; profile content is checked against the profile schemas embedded in the file (or bundled with
-this package). With `strict`, problems throw an `ArgumentError`.
+their default; the content of mount points (profiles, embedded formats) is checked against the schemas the
+file carries in `/subschemas` (or those bundled with this package). With `strict`, problems throw an `ArgumentError`.
 """
 function readFile(path::AbstractString; schema::Union{Nothing,FileSchema} = nothing, strict::Bool = true)
   s = something(schema, embeddedSchema(path))
@@ -136,9 +136,9 @@ function readFile(path::AbstractString; schema::Union{Nothing,FileSchema} = noth
       throw(ArgumentError("$path: version $v cannot be read with the schema $(s.version) (other major or minor)"))
     rawTree(f), v
   end
-  profiles = fileProfiles(get(raw, "profileSchemas", Dict()))
-  for k in ("@format", "@version", "schema", "profileSchemas"); delete!(raw, k); end
-  tree, problems, unknown = checkTree(s, raw; version = v, decode = true, profiles)
+  schemas = fileSchemas(get(raw, "subschemas", Dict()))
+  for k in ("@format", "@version", "schema", "subschemas"); delete!(raw, k); end
+  tree, problems, unknown = checkTree(s, raw; version = v, decode = true, schemas)
   strict && !isempty(problems) && throw(ArgumentError("$path: " * join(problems, "; ")))
   return (format = s.format, version = v, schema = s, tree = tree, unknown = unknown, problems = problems)
 end

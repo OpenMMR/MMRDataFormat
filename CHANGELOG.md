@@ -13,8 +13,10 @@ Sensors have a common core (modes with type, unit and nominal frequency; paramet
 pose; simulated motion) and a design defined by a sensor profile: `/scene/sensors/{sensor}/design` is a
 profile mount point. Profile `mmr` 0.1 (schema `mmr-profile-mmr-0.1`) holds the design of magneto-mechanical
 resonators, torsional and cantilever: moving bodies, fixed magnets, mode shapes. Mode types and units are open
-lists (adds `electrical` and `C`). Schema language: `profile = true` on a group; files embed the profile schemas
-they use under `/profileSchemas`.
+lists (adds `electrical` and `C`). Schema language: `profile = true` on a group; `embed = "<format>-<major.minor>"`
+mounts a fixed schema; files carry the schemas they mount under `/subschemas`. Field systems
+(`/setup/fieldSystems/{receiveMode}`) are coil systems (`mmr-coils` 0.1, embedded) with their transmit and
+receive responses; `/setup/transferFunctions` is gone.
 
 First format defined by a schema. Earlier files (written by the predecessors of MMRBase) are called 0.1 (legacy)
 and 0.2; MMRBase reads them and writes 0.3.
