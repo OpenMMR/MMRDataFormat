@@ -60,3 +60,22 @@ end
     @test FileSchema(head * "[[node]]\npath = \"/t\"\nkind = \"table\"\nrows = \"C\"\n[[node.column]]\nname = \"id\"\ndtype = \"string\"\n").nodes[1].rows == "C"
   end
 end
+
+@testset "coil systems" begin
+  @test coilSchema().text == read(joinpath(ROOT, "schema", "mmr-coils-0.1.toml"), String)
+  for f in filter(endswith(".coils.toml"), readdir(joinpath(ROOT, "examples"); join = true))
+    @test readCoils(f; strict = false).problems == String[]
+  end
+  t = readCoils(joinpath(ROOT, "examples", "saddle.coils.toml")).tree
+  @test size(t["placements"]["position_m"]) == (3, 5)                 # [3, P]
+  @test t["placements"]["resistance_Ohm"][1] == 1.62 && all(isnan, t["placements"]["resistance_Ohm"][2:end])
+  @test t["parts"]["saddle"]["winding"]["layers"] == [5, 2]
+  bad = tempname() * ".coils.toml"
+  write(bad, replace(read(joinpath(ROOT, "examples", "array4.coils.toml"), String),
+                     "{ channel = \"rx4\", placement = \"c22\" }" => "{ channel = \"rx5\", placement = \"c99\" }",
+                     "type = \"coil\"" => "type = \"spiral\""))
+  p = readCoils(bad; strict = false).problems
+  @test any(contains("channel rx5 is not in /rx/channels"), p)
+  @test any(contains("placement c99 is not in /placements"), p)
+  @test any(contains("\"spiral\" is not one of"), p)
+end

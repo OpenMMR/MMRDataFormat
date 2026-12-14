@@ -1,0 +1,52 @@
+# Invented example: a pair of saddle coils on a cylinder of radius 0.15 m around the global z axis (field along
+# x), a Helmholtz pair along z, and a permanent magnet. Coils with several layers, measured values, a
+# receive response.
+format = "mmr-coils"
+version = "0.1"
+name = "saddle and Helmholtz pairs"
+frame = "z along the bore, origin at its centre"
+workingVolume = { centre_m = [0.0, 0.0, 0.0], size_m = [0.12, 0.12, 0.12] }
+
+placements = [
+  { name = "sx+", part = "saddle", position_m = [0.15, 0.0, 0.0], axis = [1.0, 0.0, 0.0], x = [0.0, 0.0, 1.0], resistance_Ohm = 1.62, measuredOn = "2026-11-20" },
+  { name = "sx-", part = "saddle", position_m = [-0.15, 0.0, 0.0], axis = [-1.0, 0.0, 0.0], x = [0.0, 0.0, 1.0] },
+  { name = "hz+", part = "ring", position_m = [0.0, 0.0, 0.075], axis = [0.0, 0.0, 1.0], x = [1.0, 0.0, 0.0] },
+  { name = "hz-", part = "ring", position_m = [0.0, 0.0, -0.075], axis = [0.0, 0.0, 1.0], x = [1.0, 0.0, 0.0] },
+  { name = "bias", part = "magnet", position_m = [0.0, 0.0, -0.3], axis = [0.0, 0.0, 1.0], x = [1.0, 0.0, 0.0] },
+]
+
+[parts.saddle]
+type = "coil"
+outline = { shape = "rectangle", size_m = [0.12, 0.25] }
+winding = { width_m = 0.01, height_m = 0.006, layers = [5, 2], turns = 30 }
+bendRadius_m = 0.15
+nominal = { resistance_Ohm = 1.5, source = "computed" }
+
+[parts.ring]
+type = "coil"
+outline = { shape = "circle", diameter_m = 0.3 }
+winding = { width_m = 0.005, height_m = 0.01, layers = [2, 4], turns = 24 }
+
+[parts.magnet]
+type = "cuboidMagnet"
+dimensions_m = [0.02, 0.02, 0.01]
+polarization_T = [0.0, 0.0, 1.3]
+
+[tx]
+channels = [{ name = "x", maxCurrent_A = 8.0 }, { name = "z", maxCurrent_A = 8.0 }]
+coils = [
+  { channel = "x", placement = "sx+" },
+  { channel = "x", placement = "sx-", factor = -1.0 },
+  { channel = "z", placement = "hz+" },
+  { channel = "z", placement = "hz-" },
+]
+
+[rx]
+channels = [{ name = "x" }]
+coils = [{ channel = "x", placement = "sx+" }, { channel = "x", placement = "sx-", factor = -1.0 }]
+
+[rx.responses.x]
+f_Hz = [100.0, 1000.0, 10000.0]
+re = [10.0, 9.9, 8.1]
+im = [0.0, -0.6, -4.2]
+unit = "V/V"
