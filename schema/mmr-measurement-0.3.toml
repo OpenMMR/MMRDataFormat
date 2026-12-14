@@ -1,0 +1,1232 @@
+schema = "mmr-schema/1"
+format = "mmr-measurement"
+version = "0.3"
+title = "MMR measurement file"
+doc = """
+One measurement with magneto-mechanical resonators (MMRs): the setup, the sensors and their placement,
+the planned sequence, what the transmitter was commanded to send, what was measured (receive data and
+monitored TX currents), and when each frame was taken.
+
+A measurement is described on three levels that may differ:
+1. Planned: the sequence (/sequence) as it was written, with frame types, the frame pattern and the TX program.
+2. Commanded: what each TX and static channel was told to send, frame by frame (/tx). It differs from the
+   plan where a controller changed amplitudes, phases or frequencies, or where sensor tones were resolved
+   to the natural frequencies of the sensors measured.
+3. Measured: the receive samples (/rx/data), the TX currents where a monitor exists (/rx/monitor), and the
+   actual timing of the frames (/rx/frames, /events). Frames that were lost have no row in /rx/frames.
+
+What is known about the sensors is stated once, in /scene, with its source and uncertainty: poses (from a
+simulation, a robot, by hand), mode parameters (from a calibration, a datasheet, a simulation) and, in
+simulations, the motion of the modes. Which of it an algorithm may use and which serves only to judge its
+result is decided by the processing, not by the file. Raw readings of instruments (a robot's poses in its
+own frame, at its own times) are auxiliary streams (/aux); /scene holds what is derived from them in the
+setup frame on the measurement clock.
+
+Conventions:
+- SI units; the unit is part of the name (f_Hz, start_s, current_A). Names without a unit are dimensionless
+  or carry their unit in an attribute `unit` (auxiliary streams).
+- Shapes are given in Julia (column-major) order, first index fastest. C and NumPy see them reversed:
+  data of shape [S, C, F] is data[f, c, s] in NumPy.
+- Indices stored in the file (frames, rows, segments, waveforms) count from 0.
+- Times are seconds on the measurement clock, which starts at /measurement/start.
+- Rotations are given by the unit vectors u and v of the sensor frame's first two axes in the setup frame;
+  the third axis is u × v.
+- Lists of named things (frame types, sensors, bodies, modes, channels) are groups named by their id; an
+  attribute `order` gives their position in the list where it matters.
+- Strings (also those of the types uuid, datetime and toml) are variable-length UTF-8 strings.
+"""
+
+[dimensions]
+C = "RX channels"
+M = "monitor channels (TX currents recorded alongside the receive data)"
+S = { doc = "stored samples per frame of one frame type", scope = "/rx/data/{frameType}" }
+F = { doc = "recorded frames of one frame type", scope = "/rx/data/{frameType}" }
+SM = { doc = "stored samples per frame of one frame type (monitor)", scope = "/rx/monitor/{frameType}" }
+FM = { doc = "recorded frames of one frame type (monitor)", scope = "/rx/monitor/{frameType}" }
+P = "entries of the frame pattern"
+NFq = { doc = "frequencies of a sampled transfer function", scope = "/setup/transferFunctions/{name}" }
+CH = { doc = "channels of a sampled transfer function", scope = "/setup/transferFunctions/{name}" }
+D = "decimations the DAQ allows"
+A = "actuator channels of the controller"
+K = { doc = "currents of a static program (1, or one per frame)", scope = "/sequence/static/{channel}" }
+N = { doc = "samples of an auxiliary stream", scope = "/aux/{channel}" }
+V = { doc = "components of one value of an auxiliary stream (1 for a scalar)", scope = "/aux/{channel}" }
+T = { doc = "poses of a sensor (1 for a fixed pose)", scope = "/scene/sensors/{sensor}/pose" }
+TM = { doc = "samples of the motion of a mode", scope = "/scene/sensors/{sensor}/motion/{mode}" }
+Q = "stored TX samples of all `samples` waveforms"
+
+# ================================================================ measurement
+
+[[node]]
+path = "/measurement"
+kind = "group"
+doc = "Identity of the measurement."
+
+[[node]]
+path = "/measurement/id"
+dtype = "uuid"
+doc = "Unique id; processings refer to it."
+
+[[node]]
+path = "/measurement/start"
+dtype = "datetime"
+doc = "Start of the measurement clock (UTC, ISO 8601)."
+
+[[node]]
+path = "/measurement/operator"
+dtype = "string"
+default = ""
+doc = "Who measured."
+
+[[node]]
+path = "/measurement/notes"
+dtype = "string"
+default = ""
+doc = "Free text."
+
+[[node]]
+path = "/measurement/system"
+dtype = "string"
+default = ""
+doc = "Name of the sensing system (configuration) the measurement was taken with."
+
+# ================================================================ setup
+
+[[node]]
+path = "/setup"
+kind = "group"
+doc = "The hardware: channels, DAQ and field systems. Same content as a setup file of the configuration."
+
+[[node]]
+path = "/setup@id"
+dtype = "string"
+
+[[node]]
+path = "/setup@name"
+dtype = "string"
+default = ""
+
+[[node]]
+path = "/setup@version"
+dtype = "string"
+default = ""
+
+[[node]]
+path = "/setup/daq"
+kind = "group"
+doc = "The data acquisition."
+
+[[node]]
+path = "/setup/daq/baseFrequency_Hz"
+doc = "Clock of the DAQ; the sampling frequency is this divided by the decimation."
+
+[[node]]
+path = "/setup/daq/decimation"
+dtype = "int64"
+doc = "Default decimation of the setup."
+
+[[node]]
+path = "/setup/daq/decimations"
+dtype = "int64"
+shape = ["D"]
+required = false
+doc = "Decimations the DAQ allows (none listed: any)."
+
+[[node]]
+path = "/setup/daq/discardAtFrameEnd"
+dtype = "int64"
+default = 0
+doc = "Samples the DAQ drops at the end of each frame."
+
+[[node]]
+path = "/setup/daq/channelMap"
+kind = "table"
+required = false
+doc = "DAQ input of each RX channel, where it is not the channel's position."
+[[node.column]]
+name = "daqChannel"
+dtype = "int64"
+[[node.column]]
+name = "rxChannel"
+dtype = "string"
+
+[[node]]
+path = "/setup/txChannels"
+kind = "table"
+doc = "TX channels (drive coils), one row each."
+[[node.column]]
+name = "id"
+dtype = "string"
+[[node.column]]
+name = "source"
+dtype = "int64"
+doc = "Source of the channel in its field system."
+[[node.column]]
+name = "maxCurrent_A"
+default = inf
+doc = "Largest allowed peak current."
+
+[[node]]
+path = "/setup/rxChannels"
+kind = "table"
+doc = "RX channels (receive coils), in the order of the C dimension of /rx/data."
+[[node.column]]
+name = "id"
+dtype = "string"
+
+[[node]]
+path = "/setup/staticChannels"
+kind = "table"
+required = false
+doc = "Channels that drive a current constant within a frame (gradient or offset coils)."
+[[node.column]]
+name = "id"
+dtype = "string"
+[[node.column]]
+name = "type"
+enum = ["dc", "gradient"]
+open = true
+[[node.column]]
+name = "source"
+dtype = "int64"
+[[node.column]]
+name = "maxCurrent_A"
+default = inf
+
+[[node]]
+path = "/setup/auxChannels"
+kind = "table"
+required = false
+doc = "Auxiliary instruments: robot, temperature, current monitors, cameras, reference sensors."
+[[node.column]]
+name = "id"
+dtype = "string"
+[[node.column]]
+name = "quantity"
+enum = ["position", "pose", "temperature", "current", "dac", "field", "image"]
+open = true
+[[node.column]]
+name = "unit"
+dtype = "string"
+doc = "Unit of the values (SI symbol)."
+[[node.column]]
+name = "source"
+dtype = "string"
+default = ""
+doc = "Instrument or DAQ input."
+[[node.column]]
+name = "txChannel"
+dtype = "string"
+default = ""
+doc = "For a TX current monitor: the TX channel it measures."
+
+[[node]]
+path = "/setup/fieldSystems"
+kind = "group"
+doc = "Field system of each receive mode, named by the mode."
+
+[[node]]
+path = "/setup/fieldSystems/{receiveMode}"
+dtype = "toml"
+doc = """
+Coils, their positions, receive weights and transfer functions, as MagneticFieldConfigurator's field system
+file. In the file, `tfPath` of a sampled transfer function is the name of its group in /setup/transferFunctions."""
+
+[[node]]
+path = "/setup/transferFunctions"
+kind = "group"
+required = false
+doc = """
+Measured, frequency-dependent transfer functions the field systems refer to, so that the file holds
+everything needed to interpret the data. Named by the file name the configuration gives them (without
+directories, e.g. calibRX.h5)."""
+
+[[node]]
+path = "/setup/transferFunctions/{name}"
+kind = "group"
+doc = "One sampled transfer function: a complex value per channel and frequency, interpolated linearly."
+
+[[node]]
+path = "/setup/transferFunctions/{name}@role"
+enum = ["rx", "tx", "feedthrough"]
+open = true
+doc = "Receive path, transmit path, or TX→RX feedthrough."
+
+[[node]]
+path = "/setup/transferFunctions/{name}@unit"
+dtype = "string"
+default = ""
+doc = "Unit of the amplitude (output per input of the path, e.g. V/A)."
+
+[[node]]
+path = "/setup/transferFunctions/{name}@measured"
+dtype = "datetime"
+required = false
+doc = "When the transfer function was measured."
+
+[[node]]
+path = "/setup/transferFunctions/{name}@source"
+dtype = "string"
+default = ""
+doc = "How it was obtained (procedure, instrument, file)."
+
+[[node]]
+path = "/setup/transferFunctions/{name}/frequencies_Hz"
+shape = ["NFq"]
+
+[[node]]
+path = "/setup/transferFunctions/{name}/amplitude"
+shape = ["CH", "NFq"]
+
+[[node]]
+path = "/setup/transferFunctions/{name}/phase_rad"
+shape = ["CH", "NFq"]
+
+# ================================================================ scene
+
+[[node]]
+path = "/scene"
+kind = "group"
+doc = "The sensors in the setup."
+
+[[node]]
+path = "/scene/environment"
+dtype = "toml"
+required = false
+doc = "Conditions of the measurement (phantom, medium, temperature set point …), free-form."
+
+[[node]]
+path = "/scene/sensors"
+kind = "group"
+doc = "One group per sensor placed in the setup, named by its id."
+
+[[node]]
+path = "/scene/sensors/{sensor}"
+kind = "group"
+doc = "A built sensor: its design, the parameters of its modes, and its pose."
+
+[[node]]
+path = "/scene/sensors/{sensor}@order"
+dtype = "int64"
+required = false
+doc = "Position in the list (from 0); without it, the order of the names."
+
+[[node]]
+path = "/scene/sensors/{sensor}@serial"
+dtype = "string"
+default = ""
+
+[[node]]
+path = "/scene/sensors/{sensor}@notes"
+dtype = "string"
+default = ""
+
+[[node]]
+path = "/scene/sensors/{sensor}/calibration"
+dtype = "toml"
+required = false
+doc = "Calibration record of the sensor, free-form."
+
+[[node]]
+path = "/scene/sensors/{sensor}/parameters"
+kind = "table"
+doc = """
+Parameters of the modes, one row per (mode, parameter, source). Parameters: fNat_Hz (natural frequency),
+Q (small-amplitude quality factor), c (magnetic share of the stiffness), k_per_unit2 (quadratic damping
+coefficient, only with the quadratic damping law). A parameter may have several rows of different source,
+e.g. in a simulation the true value (simulation) and the value an algorithm is to assume (calibration)."""
+[[node.column]]
+name = "mode"
+dtype = "string"
+[[node.column]]
+name = "name"
+enum = ["fNat_Hz", "Q", "c", "k_per_unit2"]
+open = true
+[[node.column]]
+name = "value"
+[[node.column]]
+name = "uncertainty"
+default = nan
+doc = "Standard uncertainty; NaN if unknown."
+[[node.column]]
+name = "fixed"
+dtype = "bool"
+default = false
+doc = "Not to be estimated."
+[[node.column]]
+name = "source"
+enum = ["calibration", "datasheet", "design", "simulation", "estimate"]
+open = true
+default = "calibration"
+doc = "Where the value comes from; empty if unknown."
+
+[[node]]
+path = "/scene/sensors/{sensor}/dampingLaw"
+kind = "table"
+required = false
+doc = "Damping law of each mode; modes not listed are damped linearly."
+[[node.column]]
+name = "mode"
+dtype = "string"
+[[node.column]]
+name = "law"
+enum = ["linear", "quadratic"]
+
+# ---------------------------------------------------------------- sensor design
+
+[[node]]
+path = "/scene/sensors/{sensor}/design"
+kind = "group"
+doc = "The sensor's design: moving bodies, fixed magnets and modes, in the sensor frame."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design@id"
+dtype = "string"
+
+[[node]]
+path = "/scene/sensors/{sensor}/design@name"
+dtype = "string"
+default = ""
+
+[[node]]
+path = "/scene/sensors/{sensor}/design@version"
+dtype = "string"
+default = ""
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies"
+kind = "group"
+doc = "Moving bodies, named by id."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}"
+kind = "group"
+doc = "A rigid moving body: either a magnet (shape and remanence) or a given moment and inertia."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}@order"
+dtype = "int64"
+required = false
+doc = "Position in the list (from 0); without it, the order of the names."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/position_m"
+shape = ["3"]
+default = [0.0, 0.0, 0.0]
+doc = "Origin of the body in the sensor frame."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/u"
+shape = ["3"]
+default = [1.0, 0.0, 0.0]
+doc = "First axis of the body frame in the sensor frame."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/v"
+shape = ["3"]
+default = [0.0, 1.0, 0.0]
+doc = "Second axis of the body frame in the sensor frame."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet"
+kind = "group"
+required = false
+doc = "The body's magnet; without it, moment_Am2 and inertia_kgm2 are given."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet@shape"
+enum = ["sphere", "cylinder", "cube", "ring"]
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/diameter_m"
+required = false
+doc = "Sphere, cylinder."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/height_m"
+required = false
+doc = "Cylinder, ring."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/edge_m"
+required = false
+doc = "Cube."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/outerDiameter_m"
+required = false
+doc = "Ring."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/innerDiameter_m"
+required = false
+doc = "Ring."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/Br_T"
+doc = "Remanence."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/direction"
+shape = ["3"]
+default = [1.0, 0.0, 0.0]
+doc = "Direction of magnetisation in the body frame (unit vector)."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/magnet/mass_kg"
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/moment_Am2"
+shape = ["3"]
+required = false
+doc = "Magnetic moment in the body frame (bodies without a magnet)."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/inertia_kgm2"
+shape = ["3", "3"]
+required = false
+doc = "Inertia tensor about the body origin (bodies without a magnet)."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/bodies/{body}/extraInertia_kgm2"
+shape = ["3", "3"]
+required = false
+doc = "Inertia in addition to the magnet's (holder, glue)."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed"
+kind = "group"
+required = false
+doc = "Magnets fixed to the sensor housing, named by id (same nodes as a body's magnet, plus its pose)."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}"
+kind = "group"
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}@order"
+dtype = "int64"
+required = false
+doc = "Position in the list (from 0); without it, the order of the names."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}@shape"
+enum = ["sphere", "cylinder", "cube", "ring"]
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}/diameter_m"
+required = false
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}/height_m"
+required = false
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}/edge_m"
+required = false
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}/outerDiameter_m"
+required = false
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}/innerDiameter_m"
+required = false
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}/Br_T"
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}/direction"
+shape = ["3"]
+default = [1.0, 0.0, 0.0]
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}/mass_kg"
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}/position_m"
+shape = ["3"]
+default = [0.0, 0.0, 0.0]
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}/u"
+shape = ["3"]
+default = [1.0, 0.0, 0.0]
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/fixed/{magnet}/v"
+shape = ["3"]
+default = [0.0, 1.0, 0.0]
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/modes"
+kind = "group"
+doc = "Oscillation modes of the design, named by id. A sensor may have several modes and several bodies."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/modes/{mode}"
+kind = "group"
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/modes/{mode}@order"
+dtype = "int64"
+required = false
+doc = "Position in the list (from 0); without it, the order of the names."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/modes/{mode}@type"
+enum = ["torsion", "tilt", "pendulum", "bending", "coupled", "unknown"]
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/modes/{mode}@unit"
+enum = ["rad", "m"]
+default = "rad"
+doc = "Unit of the modal coordinate."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/modes/{mode}/fNat_Hz"
+required = false
+doc = "Nominal natural frequency of the design (the instance's value is in its parameters)."
+
+[[node]]
+path = "/scene/sensors/{sensor}/design/modes/{mode}/shape"
+kind = "table"
+doc = "Mode shape: how each moving body moves per unit of the modal coordinate."
+[[node.column]]
+name = "body"
+dtype = "string"
+[[node.column]]
+name = "axis"
+shape = ["3"]
+default = [0.0, 0.0, 0.0]
+doc = "Rotation axis (body frame); its length scales the rotation."
+[[node.column]]
+name = "scale"
+default = 1.0
+[[node.column]]
+name = "translation_m"
+shape = ["3"]
+default = [0.0, 0.0, 0.0]
+
+# ---------------------------------------------------------------- pose and motion
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose"
+kind = "group"
+doc = """
+Known pose of the sensor frame in the setup frame: fixed (one pose, no times_s), a trajectory (one pose
+per time in times_s), or unknown (none known). A guess and a region may be given in any case, as prior
+knowledge for estimation."""
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose@kind"
+enum = ["fixed", "trajectory", "unknown"]
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose@source"
+enum = ["simulation", "robot", "manual", "design", "estimate"]
+open = true
+default = "manual"
+doc = "Where the known pose comes from."
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose/times_s"
+shape = ["T"]
+required = false
+doc = "Trajectory: time of each pose."
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose/position_m"
+shape = ["3", "T"]
+required = false
+doc = "Origin of the sensor frame (fixed or trajectory)."
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose/u"
+shape = ["3", "T"]
+required = false
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose/v"
+shape = ["3", "T"]
+required = false
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose/positionUncertainty_m"
+shape = ["T"]
+required = false
+doc = "Standard uncertainty of the position, per coordinate."
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose/angleUncertainty_rad"
+shape = ["T"]
+required = false
+doc = "Standard uncertainty of the orientation, as an angle."
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose/guess"
+kind = "group"
+required = false
+doc = "Start value for estimating the pose."
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose/guess/position_m"
+shape = ["3"]
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose/guess/u"
+shape = ["3"]
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose/guess/v"
+shape = ["3"]
+
+[[node]]
+path = "/scene/sensors/{sensor}/pose/region"
+dtype = "toml"
+required = false
+doc = "Region the pose is known to lie in, free-form."
+
+[[node]]
+path = "/scene/sensors/{sensor}/motion"
+kind = "group"
+required = false
+doc = "Motion of the modes over time, named by mode (simulations)."
+
+[[node]]
+path = "/scene/sensors/{sensor}/motion/{mode}"
+kind = "group"
+
+[[node]]
+path = "/scene/sensors/{sensor}/motion/{mode}@source"
+enum = ["simulation"]
+open = true
+default = "simulation"
+
+[[node]]
+path = "/scene/sensors/{sensor}/motion/{mode}/times_s"
+shape = ["TM"]
+
+[[node]]
+path = "/scene/sensors/{sensor}/motion/{mode}/phi"
+shape = ["TM"]
+doc = "Modal coordinate, in the unit of the mode (rad or m)."
+
+[[node]]
+path = "/scene/sensors/{sensor}/motion/{mode}/phiDot"
+shape = ["TM"]
+doc = "Its rate, per second."
+
+# ================================================================ planned: the sequence
+
+[[node]]
+path = "/sequence"
+kind = "group"
+doc = """
+The plan as it was written (level 1). Frames follow the pattern cyclically up to numFrames. A frame
+consists of segments; in each, the TX channels drive or not and the receiver records, blanks or is off."""
+
+[[node]]
+path = "/sequence@name"
+dtype = "string"
+default = ""
+
+[[node]]
+path = "/sequence/numFrames"
+dtype = "int64"
+
+[[node]]
+path = "/sequence/pattern"
+dtype = "string"
+shape = ["P"]
+doc = "Frame type of each frame, repeated cyclically."
+
+[[node]]
+path = "/sequence/receiveMode"
+dtype = "string"
+doc = "Field system of the setup used (a key of /setup/fieldSystems)."
+
+[[node]]
+path = "/sequence/decimation"
+dtype = "int64"
+doc = "Decimation of the DAQ clock used (resolved; never 0)."
+
+[[node]]
+path = "/sequence/frameTypes"
+kind = "group"
+doc = "Kinds of frames, named by id."
+
+[[node]]
+path = "/sequence/frameTypes/{frameType}"
+kind = "group"
+
+[[node]]
+path = "/sequence/frameTypes/{frameType}@order"
+dtype = "int64"
+required = false
+doc = "Position in the list (from 0); without it, the order of the names."
+
+[[node]]
+path = "/sequence/frameTypes/{frameType}@purpose"
+enum = ["general", "tracking", "sensing", "calibration"]
+open = true
+default = "general"
+doc = "What processing uses the frame for."
+
+[[node]]
+path = "/sequence/frameTypes/{frameType}/segments"
+kind = "table"
+doc = "Segments of the frame in time order."
+[[node.column]]
+name = "samples"
+dtype = "int64"
+doc = "Length in samples at the sampling frequency."
+[[node.column]]
+name = "tx"
+dtype = "bool"
+doc = "The TX channels drive."
+[[node.column]]
+name = "rx"
+enum = ["record", "blank", "off"]
+doc = "record: stored and valid; blank: stored, invalid (e.g. receiver blanked during TX); off: not stored."
+
+[[node]]
+path = "/sequence/tx"
+kind = "table"
+required = false
+doc = """
+The TX program: the waveform of each (channel, frame type, segment) that is not off. Waveforms are rows
+of /tx/waveforms; sensorTones waveforms are resolved in /tx/commanded."""
+[[node.column]]
+name = "channel"
+dtype = "string"
+[[node.column]]
+name = "frameType"
+dtype = "string"
+[[node.column]]
+name = "segment"
+dtype = "int64"
+[[node.column]]
+name = "waveform"
+dtype = "int64"
+doc = "Row of /tx/waveforms."
+
+[[node]]
+path = "/sequence/static"
+kind = "group"
+required = false
+doc = "Programs of the static channels, named by channel."
+
+[[node]]
+path = "/sequence/static/{channel}"
+kind = "group"
+
+[[node]]
+path = "/sequence/static/{channel}@order"
+dtype = "int64"
+required = false
+doc = "Position in the list (from 0); without it, the order of the names."
+
+[[node]]
+path = "/sequence/static/{channel}/current_A"
+shape = ["K"]
+doc = "Current per frame (one value: the same for all frames)."
+
+[[node]]
+path = "/sequence/control"
+kind = "group"
+required = false
+doc = "Closed-loop control: the controller's targets and start settings."
+
+[[node]]
+path = "/sequence/control/actuators"
+dtype = "string"
+shape = ["A"]
+required = false
+doc = "TX channels the controller may change (none: every TX channel with a tone)."
+
+[[node]]
+path = "/sequence/control/weighting"
+enum = ["maxNorm", "minPower", "clipped"]
+open = true
+default = "maxNorm"
+
+[[node]]
+path = "/sequence/control/targets"
+kind = "table"
+required = false
+doc = "Quantities held at a set point, per (sensor, mode)."
+[[node.column]]
+name = "sensor"
+dtype = "string"
+[[node.column]]
+name = "mode"
+dtype = "string"
+[[node.column]]
+name = "quantity"
+enum = ["rxAmplitude", "phiMax", "phiMaxReference", "phiMaxTracking"]
+open = true
+[[node.column]]
+name = "setpoint"
+doc = "In the unit of the quantity: V (rxAmplitude) or rad."
+
+[[node]]
+path = "/sequence/control/controller"
+dtype = "toml"
+required = false
+doc = "Settings of the controller (law, gains, search band …), free-form."
+
+# ================================================================ commanded: what TX was told to send
+
+[[node]]
+path = "/tx"
+kind = "group"
+doc = """
+Level 2: what the TX and static channels were commanded to send. A row of /tx/commanded holds from sample
+`sample` of its segment in its frame on, until a later row for the same (channel, frameType, segment); the
+rows at frame 0 state the start. The waveform of a segment not listed is off."""
+
+[[node]]
+path = "/tx/waveforms"
+kind = "table"
+doc = """
+Waveforms, referenced by row from /sequence/tx and /tx/commanded. kind = off: no output; tones: the sum of
+the tones firstTone … firstTone + numTones − 1 of /tx/tones; chirp: a linear sweep from f0_Hz to f1_Hz over
+the segment; samples: numSamples values from firstSample on in /tx/samples_A at the sampling frequency;
+sensorTones (plan only): one tone per measured sensor at its natural frequency, current_A in total."""
+[[node.column]]
+name = "kind"
+enum = ["off", "tones", "chirp", "samples", "sensorTones"]
+[[node.column]]
+name = "current_A"
+default = nan
+doc = "Peak current (chirp, sensorTones)."
+[[node.column]]
+name = "f0_Hz"
+default = nan
+[[node.column]]
+name = "f1_Hz"
+default = nan
+[[node.column]]
+name = "phase_rad"
+default = 0.0
+[[node.column]]
+name = "firstTone"
+dtype = "int64"
+default = 0
+[[node.column]]
+name = "numTones"
+dtype = "int64"
+default = 0
+[[node.column]]
+name = "firstSample"
+dtype = "int64"
+default = 0
+[[node.column]]
+name = "numSamples"
+dtype = "int64"
+default = 0
+
+[[node]]
+path = "/tx/tones"
+kind = "table"
+required = false
+doc = "Tones of the tones waveforms: current_A · sin(2π f_Hz t + phase_rad), t from the segment start."
+[[node.column]]
+name = "f_Hz"
+[[node.column]]
+name = "current_A"
+[[node.column]]
+name = "phase_rad"
+default = 0.0
+
+[[node]]
+path = "/tx/samples_A"
+shape = ["Q"]
+required = false
+doc = "Current samples of all samples waveforms, one after the other."
+
+[[node]]
+path = "/tx/commanded"
+kind = "table"
+doc = "Commanded waveforms over the measurement, one row per change."
+[[node.column]]
+name = "frame"
+dtype = "int64"
+doc = "First frame the row applies to."
+[[node.column]]
+name = "sample"
+dtype = "int64"
+default = 0
+doc = "Sample within the segment from which the row applies in that frame (0: the whole segment)."
+[[node.column]]
+name = "time_s"
+doc = "When it was issued."
+[[node.column]]
+name = "channel"
+dtype = "string"
+[[node.column]]
+name = "frameType"
+dtype = "string"
+[[node.column]]
+name = "segment"
+dtype = "int64"
+[[node.column]]
+name = "waveform"
+dtype = "int64"
+doc = "Row of /tx/waveforms (never sensorTones)."
+[[node.column]]
+name = "cause"
+enum = ["sequence", "sensorTones", "control", "operator"]
+open = true
+doc = "Why: the plan, the resolution of sensor tones, the controller, or a manual change."
+
+[[node]]
+path = "/tx/static"
+kind = "table"
+required = false
+doc = "Commanded currents of the static channels, one row per change (same rule as /tx/commanded)."
+[[node.column]]
+name = "frame"
+dtype = "int64"
+[[node.column]]
+name = "sample"
+dtype = "int64"
+default = 0
+doc = "Sample within the frame from which the current applies (0: the whole frame)."
+[[node.column]]
+name = "channel"
+dtype = "string"
+[[node.column]]
+name = "current_A"
+[[node.column]]
+name = "cause"
+enum = ["sequence", "control", "operator"]
+open = true
+
+[[node]]
+path = "/tx/controlState"
+kind = "table"
+required = false
+doc = """
+State of the controller behind its changes, one row per (time, quantity): estimated amplitude, phase error,
+controller output … The names and their units are the controller's (unit in the name)."""
+[[node.column]]
+name = "time_s"
+[[node.column]]
+name = "frame"
+dtype = "int64"
+[[node.column]]
+name = "channel"
+dtype = "string"
+default = ""
+[[node.column]]
+name = "sensor"
+dtype = "string"
+default = ""
+[[node.column]]
+name = "mode"
+dtype = "string"
+default = ""
+[[node.column]]
+name = "name"
+dtype = "string"
+[[node.column]]
+name = "value"
+
+# ================================================================ measured
+
+[[node]]
+path = "/rx"
+kind = "group"
+doc = "Level 3: what was measured, and when."
+
+[[node]]
+path = "/rx/samplingFrequency_Hz"
+doc = "baseFrequency_Hz / decimation of the setup and sequence; given for readers."
+
+[[node]]
+path = "/rx/data"
+kind = "group"
+doc = "Receive samples, one array per frame type."
+
+[[node]]
+path = "/rx/data/{frameType}"
+dtype = ["float32", "int16"]
+shape = ["S", "C", "F"]
+chunk = ["S", "C", "1"]
+doc = """
+Stored samples (recorded and blanked segments, in segment order), per RX channel (order of
+/setup/rxChannels) and recorded frame of this type (order of /rx/frames). The voltage at the DAQ input is
+value × dataScale_V + dataOffset_V of the channel: float32 values are volts (scale 1, offset 0), int16
+values are the DAQ's raw counts, stored without loss at half the size. The receive chain from the coil to the
+DAQ input (gain, frequency response) is the receive transfer function of the field system."""
+
+[[node]]
+path = "/rx/dataScale_V"
+shape = ["C"]
+required = false
+doc = "Volts at the DAQ input per stored unit of /rx/data, per RX channel; absent: 1 (float32 data only)."
+
+[[node]]
+path = "/rx/dataOffset_V"
+shape = ["C"]
+required = false
+doc = "Volts at the DAQ input of a stored zero, per RX channel; absent: 0."
+
+[[node]]
+path = "/rx/monitor"
+kind = "group"
+required = false
+doc = "TX currents recorded with the receive data (current monitors on DAQ inputs), one array per frame type."
+
+[[node]]
+path = "/rx/monitorChannels"
+dtype = "string"
+shape = ["M"]
+required = false
+doc = "Auxiliary channels (of /setup/auxChannels) of the M dimension of /rx/monitor."
+
+[[node]]
+path = "/rx/monitor/{frameType}"
+dtype = ["float32", "int16"]
+shape = ["SM", "M", "FM"]
+chunk = ["SM", "M", "1"]
+doc = """
+Samples aligned with /rx/data/{frameType}; value × monitorScale + monitorOffset is in the unit of the
+auxiliary channel (e.g. A)."""
+
+[[node]]
+path = "/rx/monitorScale"
+shape = ["M"]
+required = false
+doc = "Unit of the auxiliary channel per stored unit of /rx/monitor; absent: 1 (float32 data only)."
+
+[[node]]
+path = "/rx/monitorOffset"
+shape = ["M"]
+required = false
+doc = "Absent: 0."
+
+[[node]]
+path = "/rx/frames"
+kind = "table"
+doc = "Every recorded frame in time order. Planned frames without a row were lost."
+[[node.column]]
+name = "frame"
+dtype = "int64"
+doc = "Index of the frame in the sequence."
+[[node.column]]
+name = "frameType"
+dtype = "string"
+[[node.column]]
+name = "row"
+dtype = "int64"
+doc = "Index along F in /rx/data/{frameType}."
+[[node.column]]
+name = "start_s"
+doc = "Start of the frame on the measurement clock, as measured."
+
+[[node]]
+path = "/aux"
+kind = "group"
+required = false
+doc = "Readings of auxiliary instruments, one group per channel of /setup/auxChannels."
+
+[[node]]
+path = "/aux/{channel}"
+kind = "group"
+doc = "Either times_s for each value, or start_s and interval_s for regular sampling."
+
+[[node]]
+path = "/aux/{channel}@order"
+dtype = "int64"
+required = false
+doc = "Position in the list (from 0); without it, the order of the names."
+
+[[node]]
+path = "/aux/{channel}/times_s"
+shape = ["N"]
+required = false
+
+[[node]]
+path = "/aux/{channel}/start_s"
+required = false
+
+[[node]]
+path = "/aux/{channel}/interval_s"
+required = false
+
+[[node]]
+path = "/aux/{channel}/values"
+shape = ["V", "N"]
+doc = "In the unit of the channel (/setup/auxChannels)."
+
+[[node]]
+path = "/aux/{channel}/uncertainty"
+shape = ["V", "N"]
+required = false
+doc = "Standard uncertainty of each value."
+
+[[node]]
+path = "/events"
+kind = "table"
+required = false
+doc = "Things that happened: triggers, lost frames, control switched on or off, marks set by the operator."
+[[node.column]]
+name = "time_s"
+[[node.column]]
+name = "frame"
+dtype = "int64"
+default = -1
+doc = "Frame concerned; −1 if none."
+[[node.column]]
+name = "kind"
+enum = ["trigger", "frameLost", "controlOn", "controlOff", "userMark"]
+open = true
+[[node.column]]
+name = "payload"
+dtype = "toml"
+doc = "Details, free-form (empty if none)."
+
+# ================================================================ provenance
+
+[[node]]
+path = "/provenance"
+kind = "group"
+doc = "Software and configuration that produced the file."
+
+[[node]]
+path = "/provenance/julia"
+dtype = "string"
+default = ""
+
+[[node]]
+path = "/provenance/host"
+dtype = "string"
+default = ""
+
+[[node]]
+path = "/provenance/setup"
+dtype = "string"
+default = ""
+doc = "Setup id and version."
+
+[[node]]
+path = "/provenance/configHash"
+dtype = "string"
+default = ""
+doc = "Hash of the configuration files used."
+
+[[node]]
+path = "/provenance/packages"
+kind = "table"
+required = false
+[[node.column]]
+name = "name"
+dtype = "string"
+[[node.column]]
+name = "version"
+dtype = "string"
+doc = "Version or git commit."
