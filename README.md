@@ -14,6 +14,7 @@ DOI will name the format version they follow.
 | `schema/` | The format, machine-readable: one schema per file type and version in the schema language `mmr-schema/1` ([schema/README.md](schema/README.md)), and the readable form generated from it |
 | `examples/` | Small example files ([examples/README.md](examples/README.md)) |
 | `python/` | `mmrformat`: reader and validator, needs only h5py and NumPy |
+| `julia/` | `MMRFormat`: reader and validator, needs only HDF5.jl |
 
 | File type | Schema | Extension |
 |---|---|---|
@@ -41,8 +42,17 @@ fs = mf.get(f.tree, "/rx/samplingFrequency_Hz")
 
 ## Julia
 
-The reference implementation is MMRBase (part of MMR.jl), which reads and writes the format; its schemas are
-copies of the ones here.
+```julia
+using Pkg; Pkg.add(url = "https://github.com/OpenMMR/MMRDataFormat", subdir = "julia")
+using MMRFormat
+
+r = readFile("run1.mmr")                      # checked against the embedded schema
+data = getpath(r.tree, "/rx/data/f")          # [S, C, F] as in the specification
+validate("run1.mmr")                          # problems, empty if valid
+```
+
+MMRFormat reads into plain values. MMRBase (part of MMR.jl) reads and writes the format into its data model;
+its schemas are copies of the ones here.
 
 ## Versions
 
@@ -51,5 +61,5 @@ adds optional nodes with defaults (a reader of 0.3 reads every 0.3.x file); 0.4 
 
 ## Licence
 
-Code (`python/`) under the MIT licence ([LICENSE](LICENSE)). Specification, schemas and example files under
+Code (`python/`, `julia/`) under the MIT licence ([LICENSE](LICENSE)). Specification, schemas and example files under
 CC BY 4.0 ([LICENSE-CC-BY-4.0.md](LICENSE-CC-BY-4.0.md)).

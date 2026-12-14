@@ -169,6 +169,7 @@ doc = "Largest allowed peak current."
 [[node]]
 path = "/setup/rxChannels"
 kind = "table"
+rows = "C"
 doc = "RX channels (receive coils), in the order of the C dimension of /rx/data."
 [[node.column]]
 name = "id"

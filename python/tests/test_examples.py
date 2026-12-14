@@ -95,3 +95,11 @@ def test_unknown_nodes_kept(copy):
         f["extra/value"] = np.arange(3)
     r = mf.read(copy)
     assert "/extra" in r.unknown and r.problems == []
+
+
+def test_table_rows_bind_dimension(copy):
+    with h5py.File(copy, "r+") as f:
+        ids = f["setup/rxChannels/id"][()]
+        del f["setup/rxChannels/id"]
+        f.create_dataset("setup/rxChannels/id", data=ids[:3], dtype=h5py.string_dtype())
+    assert any("/setup/rxChannels: dimension C is 3" in e for e in problems(copy))

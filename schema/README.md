@@ -46,6 +46,7 @@ Each `[[node]]` describes one HDF5 object. Keys:
 | `since` | Format version that added the node; a reader does not require it in older files | the first version of the series |
 | `doc` | Description | |
 | `chunk`, `deflate` | HDF5 storage hints for writers (one chunk entry per dimension; `"1"` or a dimension name) | none |
+| `rows` | For `kind = "table"`: a dimension that the number of rows binds (the rows of `/setup/rxChannels` are the `C` of `/rx/data`) | none |
 | `column` | For `kind = "table"`: the columns, each with `name` and the keys `dtype`, `enum`, `open`, `shape`, `unit`, `required`, `default`, `since`, `doc` | |
 
 **Shapes and NumPy.** Shapes are given in Julia order. C, NumPy and h5py see them reversed: a dataset of shape
