@@ -18,7 +18,7 @@ NUMBERS = {"float32": np.float32, "float64": np.float64, "int16": np.int16, "int
            "int64": np.int64, "uint8": np.uint8}
 DTYPES = tuple(NUMBERS) + ("bool", "string", "uuid", "datetime", "toml")
 NODE_KEYS = {"path", "kind", "dtype", "enum", "open", "shape", "unit", "required", "default", "since", "doc",
-             "column", "chunk", "deflate"}
+             "column", "chunk", "deflate", "rows"}
 COLUMN_KEYS = {"name", "dtype", "enum", "open", "shape", "unit", "required", "default", "since", "doc"}
 
 
@@ -46,6 +46,7 @@ class Node:
     since: tuple
     doc: str
     columns: list = field(default_factory=list)
+    rows: str = ""                # dimension bound by the row count of a table
     pattern: re.Pattern = None
 
 
@@ -115,6 +116,9 @@ def _node(n, version, dims, column=False):
     for s in shape:
         if not s.isdigit() and s not in dims:
             raise SchemaError(f"schema, {where}: dimension {s} is not declared")
+    rows = n.get("rows", "")
+    if rows and not (kind == "table" and rows in dims):
+        raise SchemaError(f"schema, {where}: rows names a declared dimension and is for tables only")
     required = bool(n.get("required", "default" not in n))
     if required and "default" in n:
         raise SchemaError(f"schema, {where}: a required node has no default")
@@ -125,7 +129,7 @@ def _node(n, version, dims, column=False):
     if kind == "table" and not columns:
         raise SchemaError(f"schema, {where}: a table needs columns")
     return Node(path, kind, dtypes[0], dtypes, enum, bool(n.get("open", False)), shape, n.get("unit", ""), required,
-                n.get("default"), since, n.get("doc", ""), columns, _pattern(path))
+                n.get("default"), since, n.get("doc", ""), columns, rows, _pattern(path))
 
 
 def _pattern(path):
@@ -213,10 +217,14 @@ def check_shape(schema, node, x, path, dims, errs, rows=None):
             if n != int(name):
                 errs.append(f"{path}: dimension {i + 1} is {n}, expected {name}")
         else:
-            key = (_dim_scope(schema, name, path), name)
-            if key in dims and dims[key] != n:
-                errs.append(f"{path}: dimension {name} is {n} here, {dims[key]} elsewhere")
-            dims.setdefault(key, n)
+            _bind(schema, dims, name, n, path, errs)
+
+
+def _bind(schema, dims, name, n, path, errs):
+    key = (_dim_scope(schema, name, path), name)
+    if key in dims and dims[key] != n:
+        errs.append(f"{path}: dimension {name} is {n} here, {dims[key]} elsewhere")
+    dims.setdefault(key, n)
 
 
 def _dim_scope(schema, name, path):
@@ -336,6 +344,8 @@ def _walk_table(schema, spec, v, path, errs, dims, dec):
         out[c.path] = x if dec else v[c.path]
     for k, x in v.items():
         out.setdefault(k, x)
+    if spec.rows and rows[0] is not None:
+        _bind(schema, dims, spec.rows, rows[0], path, errs)
     for c in spec.columns:
         if c.path not in out and c.default is not None and rows[0] is not None:
             out[c.path] = _column_default(c, rows[0])

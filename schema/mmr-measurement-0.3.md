@@ -122,7 +122,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 
 ### Table `/setup/rxChannels`
 
-One dataset per column, all with the same number of rows R (the last dimension).
+One dataset per column, all with the same number of rows R (the last dimension); R is the dimension `C`.
 
 | Column | Type | Shape | Required | Description |
 |---|---|---|---|---|
