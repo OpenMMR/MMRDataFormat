@@ -41,6 +41,18 @@ coils = [
   { channel = "z", placement = "hz-" },
 ]
 
+[tx.responses.x]
+kind = "model"
+resistance_Ohm = 2.0
+inductance_H = 1.5e-3
+gain_VperV = 20.0
+
+[tx.responses.z]
+kind = "model"
+resistance_Ohm = 1.5
+inductance_H = 0.8e-3
+gain_VperV = 20.0
+
 [rx]
 channels = [{ name = "x" }]
 coils = [{ channel = "x", placement = "sx+" }, { channel = "x", placement = "sx-", factor = -1.0 }]

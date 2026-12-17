@@ -173,7 +173,7 @@ Transmit channels.
 |---|---|---|---|---|---|
 | `channels` | table |  |  | yes | Transmit channels in order, one row each. |
 | `coils` | table |  |  | yes | Which placements a transmit channel drives: one row per (channel, placement); the current of the placement is factor times the channel current. |
-| `responses` | group |  |  | no | Measured or modelled response of each transmit channel, named by the channel. |
+| `responses` | group |  |  | no | Response of each transmit channel, named by the channel: DAQ output voltage per ampere of channel current. It is what generating a waveform divides by: a current I at frequency f needs the DAQ output voltage H(f)·I. A channel without a response is driven with H = 1 V/A. All channels have a response or none. |
 
 ### Table `/tx/channels`
 
@@ -183,7 +183,6 @@ One dataset per column, all with the same number of rows R (the last dimension);
 |---|---|---|---|---|
 | `name` | `string` | [R] | yes | Id of the channel. |
 | `maxCurrent_A` | `float64` | [R] | no, default Inf | Largest peak current the channel may carry. |
-| `drive_VperA` | `float64` | [R] | no, default NaN | Drive calibration: DAQ output voltage per ampere of channel current, for generating waveforms; NaN: unknown (see /tx/responses for the frequency dependence). |
 
 ### Table `/tx/coils`
 
@@ -197,23 +196,33 @@ One dataset per column, all with the same number of rows R (the last dimension).
 
 ## `/tx/responses`
 
-Measured or modelled response of each transmit channel, named by the channel.
+Response of each transmit channel, named by the channel: DAQ output voltage per ampere of channel current. It
+is what generating a waveform divides by: a current I at frequency f needs the DAQ output voltage H(f)·I. A
+channel without a response is driven with H = 1 V/A. All channels have a response or none.
 
 *Optional.*
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `{channel}` | group |  |  | yes | Response of one channel over frequency: DAQ output voltage per ampere of channel current. |
+| `{channel}` | group |  |  | yes | Response of one channel. `kind` says how it is given: - constant: one complex value at all frequencies (f_Hz, re, im with a single entry; the frequency is ignored); - measured: values over frequency (f_Hz, re, im), interpolated as stated above; - model: a voltage amplifier of gain gain_VperV driving the channel's resistance and inductance, H(f) = (resistance_Ohm + 2πi f inductance_H) / gain_VperV. |
 
 ## `/tx/responses/{channel}`
 
-Response of one channel over frequency: DAQ output voltage per ampere of channel current.
+Response of one channel. `kind` says how it is given:
+- constant: one complex value at all frequencies (f_Hz, re, im with a single entry; the frequency is ignored);
+- measured: values over frequency (f_Hz, re, im), interpolated as stated above;
+- model: a voltage amplifier of gain gain_VperV driving the channel's resistance and inductance,
+  H(f) = (resistance_Ohm + 2πi f inductance_H) / gain_VperV.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `f_Hz` | dataset | `float64` | [NT] | yes | Frequencies. |
-| `re` | dataset | `float64` | [NT] | yes | Real part. |
-| `im` | dataset | `float64` | [NT] | yes | Imaginary part. |
+| `kind` | dataset | one of: `constant`, `measured`, `model` | scalar | no, default `"measured"` | How the response is given. |
+| `f_Hz` | dataset | `float64` | [NT] | no | Frequencies (constant and measured). |
+| `re` | dataset | `float64` | [NT] | no | Real part (constant and measured). |
+| `im` | dataset | `float64` | [NT] | no | Imaginary part (constant and measured). |
+| `resistance_Ohm` | dataset | `float64` | scalar | no | Resistance of the channel: coils, cables and amplifier output (model). |
+| `inductance_H` | dataset | `float64` | scalar | no | Inductance of the channel (model). |
+| `gain_VperV` | dataset | `float64` | scalar | no | Voltage gain of the amplifier: channel voltage per DAQ output voltage (model). |
 | `unit` | dataset | `string` | scalar | no, default `"V/A"` | Unit of the response. |
 
 ## `/rx`
@@ -254,14 +263,17 @@ Response of each receive channel, named by the channel: voltage at the DAQ input
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `{channel}` | group |  |  | yes | Response of one channel over frequency. |
+| `{channel}` | group |  |  | yes | Response of one channel. `kind` says how it is given: constant (one complex value at all frequencies; f_Hz, re, im with a single entry, the frequency is ignored) or measured (values over frequency, interpolated as stated above). |
 
 ## `/rx/responses/{channel}`
 
-Response of one channel over frequency.
+Response of one channel. `kind` says how it is given: constant (one complex value at all frequencies; f_Hz,
+re, im with a single entry, the frequency is ignored) or measured (values over frequency, interpolated as
+stated above).
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
+| `kind` | dataset | one of: `constant`, `measured` | scalar | no, default `"measured"` | How the response is given. |
 | `f_Hz` | dataset | `float64` | [NR] | yes | Frequencies. |
 | `re` | dataset | `float64` | [NR] | yes | Real part. |
 | `im` | dataset | `float64` | [NR] | yes | Imaginary part. |

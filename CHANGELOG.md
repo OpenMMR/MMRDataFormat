@@ -6,6 +6,9 @@ Format versions of the MMR Data Format. Package versions of the readers are inde
 
 Parts described once and placed many times; coils as outline, winding pack and optional bending; magpylib's
 primitives for everything else; channels as weighted sums of placements; couplings. Stored as TOML or HDF5.
+Transmit and receive responses state their kind: constant, measured or (transmit only) model, a voltage
+amplifier driving the channel's resistance and inductance. The transmit response is the only drive calibration
+(no separate `drive_VperA`).
 
 ## Measurement and processing 0.3 (draft)
 

@@ -335,11 +335,6 @@ name = "maxCurrent_A"
 required = false
 default = inf
 doc = "Largest peak current the channel may carry."
-[[node.column]]
-name = "drive_VperA"
-required = false
-default = nan
-doc = "Drive calibration: DAQ output voltage per ampere of channel current, for generating waveforms; NaN: unknown (see /tx/responses for the frequency dependence)."
 
 [[node]]
 path = "/tx/coils"
@@ -363,27 +358,61 @@ doc = "Current in the placement per channel current (negative: reversed)."
 path = "/tx/responses"
 kind = "group"
 required = false
-doc = "Measured or modelled response of each transmit channel, named by the channel."
+doc = """
+Response of each transmit channel, named by the channel: DAQ output voltage per ampere of channel current. It
+is what generating a waveform divides by: a current I at frequency f needs the DAQ output voltage H(f)·I. A
+channel without a response is driven with H = 1 V/A. All channels have a response or none."""
 
 [[node]]
 path = "/tx/responses/{channel}"
 kind = "group"
-doc = "Response of one channel over frequency: DAQ output voltage per ampere of channel current."
+doc = """
+Response of one channel. `kind` says how it is given:
+- constant: one complex value at all frequencies (f_Hz, re, im with a single entry; the frequency is ignored);
+- measured: values over frequency (f_Hz, re, im), interpolated as stated above;
+- model: a voltage amplifier of gain gain_VperV driving the channel's resistance and inductance,
+  H(f) = (resistance_Ohm + 2πi f inductance_H) / gain_VperV."""
+
+[[node]]
+path = "/tx/responses/{channel}/kind"
+dtype = "string"
+enum = ["constant", "measured", "model"]
+required = false
+default = "measured"
+doc = "How the response is given."
 
 [[node]]
 path = "/tx/responses/{channel}/f_Hz"
 shape = ["NT"]
-doc = "Frequencies."
+required = false
+doc = "Frequencies (constant and measured)."
 
 [[node]]
 path = "/tx/responses/{channel}/re"
 shape = ["NT"]
-doc = "Real part."
+required = false
+doc = "Real part (constant and measured)."
 
 [[node]]
 path = "/tx/responses/{channel}/im"
 shape = ["NT"]
-doc = "Imaginary part."
+required = false
+doc = "Imaginary part (constant and measured)."
+
+[[node]]
+path = "/tx/responses/{channel}/resistance_Ohm"
+required = false
+doc = "Resistance of the channel: coils, cables and amplifier output (model)."
+
+[[node]]
+path = "/tx/responses/{channel}/inductance_H"
+required = false
+doc = "Inductance of the channel (model)."
+
+[[node]]
+path = "/tx/responses/{channel}/gain_VperV"
+required = false
+doc = "Voltage gain of the amplifier: channel voltage per DAQ output voltage (model)."
 
 [[node]]
 path = "/tx/responses/{channel}/unit"
@@ -435,7 +464,18 @@ doc = "Response of each receive channel, named by the channel: voltage at the DA
 [[node]]
 path = "/rx/responses/{channel}"
 kind = "group"
-doc = "Response of one channel over frequency."
+doc = """
+Response of one channel. `kind` says how it is given: constant (one complex value at all frequencies; f_Hz,
+re, im with a single entry, the frequency is ignored) or measured (values over frequency, interpolated as
+stated above)."""
+
+[[node]]
+path = "/rx/responses/{channel}/kind"
+dtype = "string"
+enum = ["constant", "measured"]
+required = false
+default = "measured"
+doc = "How the response is given."
 
 [[node]]
 path = "/rx/responses/{channel}/f_Hz"
