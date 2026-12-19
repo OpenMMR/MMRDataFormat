@@ -2,6 +2,12 @@
 
 Format versions of the MMR Data Format. Package versions of the readers are independent.
 
+## Measurement 0.3 (draft): all indices from 0
+
+`source` of `/setup/txChannels` and `/setup/staticChannels` (the row of `/tx/channels` in the field system)
+counts from 0 like every other index in the file, and so does `daqChannel` of `/setup/daq/channelMap`; both
+counted from 1 before.
+
 ## Sensor profiles lc 0.1 and magnetoelastic 0.1 (draft)
 
 `lc`: a resonant circuit, its coil described as a coil part of `mmr-coils` (outline, winding pack, optional

@@ -77,7 +77,8 @@ factors 1 and −1.
 **Receive.** `rx/channels` lists the receive channels in order. `rx/coils` says which placements a channel
 sums: the channel voltage is the sum of `factor` times the voltage induced in each placement.
 
-A measurement refers to these channels from `/setup/txChannels` (column `source`: the row of `tx/channels`)
+A measurement refers to these channels from `/setup/txChannels` and `/setup/staticChannels` (column `source`:
+the row of `tx/channels`, counted from 0)
 and `/setup/rxChannels` (same order as `rx/channels`).
 
 ## 5.5 Responses
