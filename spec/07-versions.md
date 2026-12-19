@@ -24,8 +24,8 @@ and checked even when the specification has moved on.
 
 ## 7.3 Earlier formats
 
-Files written by the predecessors of the current software are called 0.1 and 0.2. They are not described by a
-schema. MMRBase (part of MMR.jl) reads them and writes 0.3, so older measurements can be converted.
+Files written by earlier acquisition software are called 0.1 and 0.2. They are not described by a schema and
+are not part of this specification; data sets are published in 0.3.
 
 ## 7.4 Validation
 

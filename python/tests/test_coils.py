@@ -66,9 +66,10 @@ def test_circle_on_axis():
     assert np.allclose(B[0, :, 2], expected, rtol=1e-10) and np.allclose(B[1], B[0], rtol=1e-12)
 
 
-def test_saddle_against_magneticfieldconfigurator():
-    # MagneticFieldConfigurator c1b9cc7, RectangularCoil("s", CoordinateSystem(), 1.0, 30, 0.12, 0.25, 0, 0, 0, 0.15;
-    # analyticWireSegments = true) in its own frame (coil axis x, side a along z); the second point is on the arc axis
+def test_saddle_against_reference():
+    # Reference values from an independent Biot-Savart code with analytic wire segments: a 0.12 m x 0.25 m
+    # rectangle of 30 turns bent on a 0.15 m radius, in its own frame (coil axis x, side a along z); the second
+    # point is on the arc axis
     part = {"type": "coil", "outline": {"shape": "rectangle", "size_m": [0.12, 0.25], "cornerRadius_m": 0.0},
             "winding": {"turns": 30.0, "width_m": 0.0, "height_m": 0.0, "layers": [1, 1]}, "bendRadius_m": 0.15}
     t = system({"s": part}, [dict(name="s", part="s", position_m=[0, 0, 0], axis=[1.0, 0, 0], x=[0, 0, 1.0])])
