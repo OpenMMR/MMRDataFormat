@@ -2861,7 +2861,7 @@ L 107.097158 66.732856
 L 107.638568 68.430534 
 L 107.906745 69.21482 
 L 108.368504 69.080315 
-" clip-path="url(#pb4287027f6)" style="fill: none; stroke: #d9822b; stroke-width: 1.3; stroke-linecap: square"/>
+" clip-path="url(#pb4287027f6)" style="fill: none; stroke: #d9822b; stroke-width: 1.3; stroke-linecap: round"/>
    </g>
    <g id="line2d_6">
     <path d="M 108.368504 69.080315 
@@ -3078,7 +3078,7 @@ L 318.368504 68.550887
 L 319.368504 68.578321 
 L 320.368504 68.628663 
 L 322.270866 68.694202 
-" clip-path="url(#pb4287027f6)" style="fill: none; stroke: #d9822b; stroke-width: 1.1; stroke-linecap: square"/>
+" clip-path="url(#pb4287027f6)" style="fill: none; stroke: #d9822b; stroke-width: 1.1; stroke-linecap: round"/>
    </g>
    <g id="line2d_7">
     <path d="M 38.522835 107.277165 
@@ -3523,7 +3523,7 @@ L 319.776223 108.562485
 L 320.933537 108.264997 
 L 322.430354 107.628329 
 L 322.270866 107.277165 
-" clip-path="url(#pb4287027f6)" style="fill: none; stroke: #8e44ad; stroke-width: 1.1; stroke-linecap: square"/>
+" clip-path="url(#pb4287027f6)" style="fill: none; stroke: #8e44ad; stroke-width: 1.1; stroke-linecap: round"/>
    </g>
    <g id="line2d_9">
     <path d="M 38.522835 138.925984 
@@ -3533,7 +3533,7 @@ L 38.633741 135.925984
 L 38.655535 134.925984 
 L 38.705055 133.925984 
 L 38.731121 132.377953 
-" clip-path="url(#pb4287027f6)" style="fill: none; stroke: #222222; stroke-width: 1.2; stroke-linecap: square"/>
+" clip-path="url(#pb4287027f6)" style="fill: none; stroke: #222222; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="line2d_10">
     <path d="M 143.291339 138.925984 
@@ -3543,7 +3543,7 @@ L 143.402245 135.925984
 L 143.424039 134.925984 
 L 143.473559 133.925984 
 L 143.499625 132.377953 
-" clip-path="url(#pb4287027f6)" style="fill: none; stroke: #222222; stroke-width: 1.2; stroke-linecap: square"/>
+" clip-path="url(#pb4287027f6)" style="fill: none; stroke: #222222; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="line2d_11">
     <path d="M 206.588976 138.925984 
