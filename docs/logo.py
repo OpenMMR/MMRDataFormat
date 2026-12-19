@@ -19,14 +19,18 @@ def stroke(ax, x, y, **kw):
     ax.plot(x, y, solid_capstyle="round", solid_joinstyle="round", **kw)
 
 
-def chevron(ax, x, y, size=0.22, spread=30):
-    """Open arrowhead at the end of the stroke (x, y), pointing along its last segment."""
-    d = np.array([x[-1] - x[-4], y[-1] - y[-4]])
+def chevron(ax, x, y, size=0.24, spread=32):
+    """Open arrowhead at the end of the stroke (x, y): one V-shaped stroke along the stroke's final direction."""
+    d = np.array([x[-1] - x[-25], y[-1] - y[-25]])   # chord: the direction the eye reads
     d /= np.hypot(*d)
+    wings = []
     for s in (spread, -spread):
         a = np.radians(180 + s)
-        w = np.array([d[0] * np.cos(a) - d[1] * np.sin(a), d[0] * np.sin(a) + d[1] * np.cos(a)])
-        stroke(ax, [x[-1], x[-1] + size * w[0]], [y[-1], y[-1] + size * w[1]])
+        wings.append([x[-1] + size * (d[0] * np.cos(a) - d[1] * np.sin(a)),
+                      y[-1] + size * (d[0] * np.sin(a) + d[1] * np.cos(a))])
+    (line,) = ax.plot([wings[0][0], x[-1], wings[1][0]], [wings[0][1], y[-1], wings[1][1]], color=INK, lw=1.7,
+                      solid_capstyle="round", solid_joinstyle="round")
+    line.set_sketch_params(scale=0.3, length=40, randomness=2)   # a short stroke barely wobbles
 
 
 fig, ax = canvas(4.3, 4)
@@ -35,14 +39,17 @@ c, r = np.array([1.6, 1.75]), 0.85
 # The fill stays inside the outline, so the wobbly stroke covers its edge.
 ax.add_patch(Wedge(c, 0.97 * r, 20, 200, fc=RED + "cc", ec="none"))          # north half
 ax.add_patch(Wedge(c, 0.97 * r, 200, 380, fc=BLUE + "cc", ec="none"))        # south half
-# Outline drawn slightly past its start; the joint lies under the ring in front of the sphere.
-th = np.radians(np.linspace(196, 562, 200))
-stroke(ax, c[0] + r * np.cos(th), c[1] + r * np.sin(th))
+# Ring about the fibre (front half), and where it crosses the outline on the left.
+th = np.radians(np.linspace(195, 333, 100))
+ex, ey = c[0] + 1.6 * r * np.cos(th), c[1] - 0.1 + 0.42 * r * np.sin(th)
+cross = np.arctan2(ey - c[1], ex - c[0])[np.argmin(np.abs(np.hypot(ex - c[0], ey - c[1]) - r))]
+
+# Outline: one closed turn that starts and ends under the ring, so the joint is hidden.
+t = np.linspace(cross, cross + 2 * np.pi, 240)
+stroke(ax, c[0] + r * np.cos(t), c[1] + r * np.sin(t))
 stroke(ax, [c[0], c[0] + 0.02], [c[1] + r, 3.85])                             # fibre
 
-th = np.radians(np.linspace(195, 342, 100))                                  # rotation about the fibre
-ex, ey = c[0] + 1.45 * r * np.cos(th), c[1] - 0.1 + 0.42 * r * np.sin(th)
-stroke(ax, ex, ey, lw=1.7)
+stroke(ax, ex, ey, lw=1.7)                                                    # rotation about the fibre
 chevron(ax, ex, ey)
 
 for i, rad in enumerate((1.5, 1.9, 2.3)):                                    # the field it radiates
