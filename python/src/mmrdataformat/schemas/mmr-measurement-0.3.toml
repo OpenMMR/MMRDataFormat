@@ -344,9 +344,9 @@ doc = "Position in the list (from 0); without it, the order of the names."
 
 [[node]]
 path = "/scene/sensors/{sensor}/modes/{mode}@type"
-enum = ["torsion", "tilt", "pendulum", "bending", "electrical", "coupled", "unknown"]
+enum = ["torsion", "tilt", "pendulum", "bending", "longitudinal", "electrical", "coupled", "unknown"]
 open = true
-doc = "Kind of oscillation: mechanical (torsion, tilt, pendulum, bending) or electrical (a resonant circuit)."
+doc = "Kind of oscillation: mechanical (torsion, tilt, pendulum, bending; longitudinal: a strip vibrating along its length) or electrical (a resonant circuit)."
 
 [[node]]
 path = "/scene/sensors/{sensor}/modes/{mode}@unit"
@@ -368,8 +368,9 @@ kind = "group"
 profile = true
 doc = """
 The sensor's design, defined by a sensor profile: mmr (magneto-mechanical resonators, torsional and
-cantilever; schema mmr-profile-mmr) and further profiles for other sensor types. @id, @name and @version
-identify the design itself."""
+cantilever; schema mmr-profile-mmr), lc (resonant circuits, with or without a quartz or piezo; schema
+mmr-profile-lc), magnetoelastic (magnetostrictive strips; schema mmr-profile-magnetoelastic). @id, @name and
+@version identify the design itself."""
 
 [[node]]
 path = "/scene/sensors/{sensor}/design@profile"

@@ -110,3 +110,64 @@ def test_embedded_format_checked():
     assert "/systems/a/placements: required, missing" in errs
     with pytest.raises(mdf.SchemaError):
         mdf.parse_schema(EMBED.text.replace('embed = "mmr-coils-0.1"', 'embed = "mmr-coils"'))
+
+
+SENSORS = mdf.parse_schema('''
+schema = "mmr-schema/1"
+format = "test-core"
+version = "0.3"
+[[node]]
+path = "/sensors"
+kind = "group"
+[[node]]
+path = "/sensors/{sensor}"
+kind = "group"
+[[node]]
+path = "/sensors/{sensor}/design"
+kind = "group"
+profile = true
+[[node]]
+path = "/sensors/{sensor}/design@profile"
+dtype = "string"
+[[node]]
+path = "/sensors/{sensor}/design@profileVersion"
+dtype = "string"
+[[node]]
+path = "/sensors/{sensor}/design@id"
+dtype = "string"
+[[node]]
+path = "/sensors/{sensor}/design@name"
+dtype = "string"
+[[node]]
+path = "/sensors/{sensor}/design@version"
+dtype = "string"
+''')
+
+
+def _design(name):
+    import tomllib
+    from pathlib import Path
+    with open(Path(__file__).parents[2] / "examples" / name, "rb") as f:
+        return _arrays(tomllib.load(f))
+
+
+# Lists as NumPy arrays, as they come from HDF5.
+def _arrays(x):
+    if isinstance(x, dict):
+        return {k: _arrays(v) for k, v in x.items()}
+    return np.array(x) if isinstance(x, list) else x
+
+
+@pytest.mark.parametrize("name", ["lc-quartz.design.toml", "magnetoelastic-strip.design.toml"])
+def test_profile_examples_valid(name):
+    d = _design(name)
+    used = set()
+    _, errs, unknown = mdf.check_tree(SENSORS, {"sensors": {"a": {"design": d}}}, decode_values=True, schemas=mdf.find_bundled, used=used)
+    assert errs == [] and unknown == [] and used == {("mmr-profile-" + d["@profile"], d["@profileVersion"])}
+
+
+def test_profile_examples_checked():
+    d = _design("magnetoelastic-strip.design.toml")
+    del d["strips"]["s1"]["material"]["youngsModulus_Pa"]
+    _, errs, _ = mdf.check_tree(SENSORS, {"sensors": {"a": {"design": d}}}, schemas=mdf.find_bundled)
+    assert "/sensors/a/design/strips/s1/material/youngsModulus_Pa: required, missing" in errs

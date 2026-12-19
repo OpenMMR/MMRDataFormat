@@ -1,0 +1,212 @@
+schema = "mmr-schema/1"
+format = "mmr-profile-magnetoelastic"
+version = "0.1"
+title = "Sensor profile magnetoelastic: magnetostrictive resonators"
+doc = """
+The design of a magnetoelastic resonance sensor: one or more strips of a magnetostrictive material that
+vibrate along their length, magnetised by a bias field from magnets in the sensor or from outside. An
+alternating field along a strip excites its longitudinal modes; the vibrating strip's magnetisation changes
+with the strain and radiates the signal. The frequency depends on the bias field (ΔE effect), and a coating
+can make it depend on what the strip is exposed to.
+
+Mounted at /scene/sensors/{sensor}/design of a measurement file (@profile = "magnetoelastic"); paths here
+are relative to it. The modes themselves are part of the measurement format: type longitudinal, unit m (the
+displacement of the strip end). Parameter names this profile adds to the core's fNat_Hz and Q: dfdB_HzperT
+(change of the natural frequency with the bias field along the strip) and biasField_T (the bias field along
+the strip during the measurement)."""
+
+[[node]]
+path = "/strips"
+kind = "group"
+doc = "The strips, named by id."
+
+[[node]]
+path = "/strips/{strip}"
+kind = "group"
+doc = "A rectangular strip; it vibrates along its length (u)."
+
+[[node]]
+path = "/strips/{strip}@order"
+dtype = "int64"
+required = false
+doc = "Position in the list (from 0); without it, the order of the names."
+
+[[node]]
+path = "/strips/{strip}/length_m"
+doc = "Length along u."
+
+[[node]]
+path = "/strips/{strip}/width_m"
+doc = "Width along v."
+
+[[node]]
+path = "/strips/{strip}/thickness_m"
+
+[[node]]
+path = "/strips/{strip}/position_m"
+shape = ["3"]
+default = [0.0, 0.0, 0.0]
+doc = "Centre of the strip in the sensor frame."
+
+[[node]]
+path = "/strips/{strip}/u"
+shape = ["3"]
+default = [1.0, 0.0, 0.0]
+doc = "Length direction of the strip in the sensor frame (unit vector)."
+
+[[node]]
+path = "/strips/{strip}/v"
+shape = ["3"]
+default = [0.0, 1.0, 0.0]
+doc = "Width direction of the strip in the sensor frame (unit vector, orthogonal to u)."
+
+[[node]]
+path = "/strips/{strip}/material"
+kind = "group"
+doc = "The strip material; values a datasheet does not give are NaN."
+
+[[node]]
+path = "/strips/{strip}/material/name"
+dtype = "string"
+required = false
+default = ""
+doc = "Name of the alloy or product."
+
+[[node]]
+path = "/strips/{strip}/material/youngsModulus_Pa"
+doc = "Young's modulus at the bias point (it depends on the bias field)."
+
+[[node]]
+path = "/strips/{strip}/material/density_kgperm3"
+
+[[node]]
+path = "/strips/{strip}/material/poissonRatio"
+required = false
+default = nan
+
+[[node]]
+path = "/strips/{strip}/material/saturationPolarization_T"
+required = false
+default = nan
+doc = "μ0 times the saturation magnetisation."
+
+[[node]]
+path = "/strips/{strip}/material/saturationMagnetostriction"
+required = false
+default = nan
+doc = "Relative change of length at saturation (dimensionless)."
+
+[[node]]
+path = "/strips/{strip}/coating"
+dtype = "toml"
+required = false
+doc = "A layer on the strip (sensing layer, protection): free-form description."
+
+[[node]]
+path = "/fixed"
+kind = "group"
+required = false
+doc = "Bias magnets fixed to the sensor housing, named by id (as in profile mmr)."
+
+[[node]]
+path = "/fixed/{magnet}"
+kind = "group"
+
+[[node]]
+path = "/fixed/{magnet}@order"
+dtype = "int64"
+required = false
+doc = "Position in the list (from 0); without it, the order of the names."
+
+[[node]]
+path = "/fixed/{magnet}@shape"
+enum = ["sphere", "cylinder", "cube", "ring", "cuboid"]
+doc = "Form of the magnet; bias magnets are often thin strips (cuboid)."
+
+[[node]]
+path = "/fixed/{magnet}/diameter_m"
+required = false
+doc = "Sphere, cylinder."
+
+[[node]]
+path = "/fixed/{magnet}/height_m"
+required = false
+doc = "Cylinder, ring."
+
+[[node]]
+path = "/fixed/{magnet}/edge_m"
+required = false
+doc = "Cube."
+
+[[node]]
+path = "/fixed/{magnet}/outerDiameter_m"
+required = false
+doc = "Ring."
+
+[[node]]
+path = "/fixed/{magnet}/innerDiameter_m"
+required = false
+doc = "Ring."
+
+[[node]]
+path = "/fixed/{magnet}/dimensions_m"
+shape = ["3"]
+required = false
+doc = "Cuboid: edge lengths along the magnet's u, v and u × v."
+
+[[node]]
+path = "/fixed/{magnet}/Br_T"
+doc = "Remanence."
+
+[[node]]
+path = "/fixed/{magnet}/direction"
+shape = ["3"]
+default = [1.0, 0.0, 0.0]
+doc = "Direction of magnetisation in the magnet frame (unit vector)."
+
+[[node]]
+path = "/fixed/{magnet}/mass_kg"
+required = false
+default = nan
+
+[[node]]
+path = "/fixed/{magnet}/position_m"
+shape = ["3"]
+default = [0.0, 0.0, 0.0]
+
+[[node]]
+path = "/fixed/{magnet}/u"
+shape = ["3"]
+default = [1.0, 0.0, 0.0]
+
+[[node]]
+path = "/fixed/{magnet}/v"
+shape = ["3"]
+default = [0.0, 1.0, 0.0]
+
+[[node]]
+path = "/biasField_T"
+shape = ["3"]
+required = false
+doc = "Bias field applied from outside the sensor (by the setup), in the sensor frame; absent if the bias magnets provide it."
+
+[[node]]
+path = "/modeShapes"
+kind = "group"
+doc = "Mode shapes, named by the mode id."
+
+[[node]]
+path = "/modeShapes/{mode}"
+kind = "table"
+doc = "Shape of a mode of the sensor (/scene/sensors/{sensor}/modes/{mode}): which strips vibrate in it, in which longitudinal harmonic, and how far each strip end moves per unit of the modal coordinate."
+[[node.column]]
+name = "strip"
+dtype = "string"
+[[node.column]]
+name = "harmonic"
+dtype = "int64"
+default = 1
+doc = "1: fundamental (half a wavelength over the length), n: the n-th longitudinal mode."
+[[node.column]]
+name = "scale"
+default = 1.0

@@ -2,6 +2,14 @@
 
 Format versions of the MMR Data Format. Package versions of the readers are independent.
 
+## Sensor profiles lc 0.1 and magnetoelastic 0.1 (draft)
+
+`lc`: a resonant circuit, its coil described as a coil part of `mmr-coils` (outline, winding pack, optional
+ferrite core) placed in the sensor frame; nominal inductance, capacitance and loss resistance; optional further
+elements (quartz, piezo) as Butterworth–Van Dyke equivalent circuits in series or parallel. `magnetoelastic`:
+magnetostrictive strips (size, pose, material, optional coating), bias magnets or an external bias field, mode
+shapes as (strip, longitudinal harmonic, scale). Measurement 0.3: mode type `longitudinal` added to the open list.
+
 ## Coil system 0.1 (draft)
 
 Parts described once and placed many times; coils as outline, winding pack and optional bending; magpylib's

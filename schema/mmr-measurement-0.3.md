@@ -216,7 +216,7 @@ A built sensor: its design, the parameters of its modes, and its pose.
 | `parameters` | table |  |  | yes | Parameters of the modes, one row per (mode, parameter, source). Parameters of every sensor: fNat_Hz (natural frequency), Q (small-amplitude quality factor); sensor profiles define further names (mmr: c, the magnetic share of the stiffness, and k_per_unit2, the quadratic damping coefficient with the quadratic damping law). A parameter may have several rows of different source, e.g. in a simulation the true value (simulation) and the value an algorithm is to assume (calibration). |
 | `dampingLaw` | table |  |  | no | Damping law of each mode; modes not listed are damped linearly. |
 | `modes` | group |  |  | yes | Resonance modes of the sensor, named by id. A sensor may have several modes. |
-| `design` | group |  |  | yes | The sensor's design, defined by a sensor profile: mmr (magneto-mechanical resonators, torsional and cantilever; schema mmr-profile-mmr) and further profiles for other sensor types. @id, @name and @version identify the design itself. |
+| `design` | group |  |  | yes | The sensor's design, defined by a sensor profile: mmr (magneto-mechanical resonators, torsional and cantilever; schema mmr-profile-mmr), lc (resonant circuits, with or without a quartz or piezo; schema mmr-profile-lc), magnetoelastic (magnetostrictive strips; schema mmr-profile-magnetoelastic). @id, @name and @version identify the design itself. |
 | `pose` | group |  |  | yes | Known pose of the sensor frame in the setup frame: fixed (one pose, no times_s), a trajectory (one pose per time in times_s), or unknown (none known). A guess and a region may be given in any case, as prior knowledge for estimation. |
 | `motion` | group |  |  | no | Motion of the modes over time, named by mode (simulations). |
 
@@ -255,15 +255,16 @@ Resonance modes of the sensor, named by id. A sensor may have several modes.
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
 | `@order` | attribute | `int64` | scalar | no | Position in the list (from 0); without it, the order of the names. |
-| `@type` | attribute | one of (or other): `torsion`, `tilt`, `pendulum`, `bending`, `electrical`, `coupled`, `unknown` | scalar | yes | Kind of oscillation: mechanical (torsion, tilt, pendulum, bending) or electrical (a resonant circuit). |
+| `@type` | attribute | one of (or other): `torsion`, `tilt`, `pendulum`, `bending`, `longitudinal`, `electrical`, `coupled`, `unknown` | scalar | yes | Kind of oscillation: mechanical (torsion, tilt, pendulum, bending; longitudinal: a strip vibrating along its length) or electrical (a resonant circuit). |
 | `@unit` | attribute | one of (or other): `rad`, `m`, `C` | scalar | no, default `"rad"` | Unit of the modal coordinate (C: charge, for electrical modes). |
 | `fNat_Hz` | dataset | `float64` | scalar | no | Nominal natural frequency of the design (the instance's value is in its parameters). |
 
 ## `/scene/sensors/{sensor}/design`
 
 The sensor's design, defined by a sensor profile: mmr (magneto-mechanical resonators, torsional and
-cantilever; schema mmr-profile-mmr) and further profiles for other sensor types. @id, @name and @version
-identify the design itself.
+cantilever; schema mmr-profile-mmr), lc (resonant circuits, with or without a quartz or piezo; schema
+mmr-profile-lc), magnetoelastic (magnetostrictive strips; schema mmr-profile-magnetoelastic). @id, @name and
+@version identify the design itself.
 
 *Profile mount point: the rest of its content is defined by the profile schema named by its attributes `@profile` and `@profileVersion`.*
 

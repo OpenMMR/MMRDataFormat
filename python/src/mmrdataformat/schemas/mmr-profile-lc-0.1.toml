@@ -1,0 +1,192 @@
+schema = "mmr-schema/1"
+format = "mmr-profile-lc"
+version = "0.1"
+title = "Sensor profile lc: resonant circuits"
+doc = """
+The design of a wireless resonant circuit (LC sensor): a coil that couples to the field, a capacitor, the
+losses of the circuit, and optionally further resonant elements in the circuit such as a quartz or a piezo
+(LCQ). The coil is described as a coil part of the coil format (mmr-coils): an outline with a winding pack,
+placed in the sensor frame, so its field and its coupling to transmit and receive coils follow from the same
+expansion as theirs.
+
+Mounted at /scene/sensors/{sensor}/design of a measurement file (@profile = "lc"); paths here are relative
+to it. The modes themselves are part of the measurement format: the circuit's mode has type electrical and
+unit C (the charge on the capacitor); each further element may add a mode. Parameter names this profile
+adds to the core's fNat_Hz and Q: L_H, C_F, R_Ohm (values of the instance, fitted or measured), and per
+element mode the names of its equivalent circuit."""
+
+[[node]]
+path = "/coil"
+kind = "group"
+doc = "The sensor coil: a coil part as in mmr-coils (type coil), with its pose in the sensor frame."
+
+[[node]]
+path = "/coil/outline"
+kind = "group"
+doc = "Outer outline of the winding pack in the coil's x-y plane."
+
+[[node]]
+path = "/coil/outline/shape"
+enum = ["circle", "rectangle"]
+doc = "Form of the outline."
+
+[[node]]
+path = "/coil/outline/diameter_m"
+required = false
+default = nan
+doc = "circle: outer diameter."
+
+[[node]]
+path = "/coil/outline/size_m"
+shape = ["2"]
+required = false
+default = [nan, nan]
+doc = "rectangle: outer side lengths a (along x) and b (along y)."
+
+[[node]]
+path = "/coil/outline/cornerRadius_m"
+required = false
+default = 0.0
+doc = "rectangle: outer corner radius."
+
+[[node]]
+path = "/coil/winding"
+kind = "group"
+doc = "The winding pack."
+
+[[node]]
+path = "/coil/winding/turns"
+doc = "Number of turns."
+
+[[node]]
+path = "/coil/winding/width_m"
+required = false
+default = 0.0
+doc = "Radial width of the pack, inwards from the outline."
+
+[[node]]
+path = "/coil/winding/height_m"
+required = false
+default = 0.0
+doc = "Height of the pack along z, centred on z = 0."
+
+[[node]]
+path = "/coil/winding/layers"
+dtype = "int64"
+shape = ["2"]
+required = false
+default = [1, 1]
+doc = "Number of radial and axial layers the turns are distributed over."
+
+[[node]]
+path = "/coil/bendRadius_m"
+required = false
+default = 0.0
+doc = "Rectangular outline: bending radius of side b; 0 is flat."
+
+[[node]]
+path = "/coil/position_m"
+shape = ["3"]
+default = [0.0, 0.0, 0.0]
+doc = "Origin of the coil frame in the sensor frame."
+
+[[node]]
+path = "/coil/axis"
+shape = ["3"]
+default = [0.0, 0.0, 1.0]
+doc = "Coil z axis in the sensor frame, unit length."
+
+[[node]]
+path = "/coil/x"
+shape = ["3"]
+default = [1.0, 0.0, 0.0]
+doc = "Coil x axis in the sensor frame, unit length, orthogonal to axis."
+
+[[node]]
+path = "/coil/core"
+kind = "group"
+required = false
+doc = "A magnetic core in the coil (ferrite rod), along the coil axis and centred on the coil origin."
+
+[[node]]
+path = "/coil/core/diameter_m"
+
+[[node]]
+path = "/coil/core/length_m"
+
+[[node]]
+path = "/coil/core/relativePermeability"
+doc = "Relative permeability of the core material."
+
+[[node]]
+path = "/coil/core/material"
+dtype = "string"
+required = false
+default = ""
+
+[[node]]
+path = "/circuit"
+kind = "group"
+doc = "Nominal values of the circuit (design or datasheet); the values of the instance are in the sensor's parameters."
+
+[[node]]
+path = "/circuit/inductance_H"
+doc = "Inductance of the coil, with core."
+
+[[node]]
+path = "/circuit/capacitance_F"
+
+[[node]]
+path = "/circuit/resistance_Ohm"
+required = false
+default = nan
+doc = "Series loss resistance of the circuit; NaN: unknown."
+
+[[node]]
+path = "/elements"
+kind = "group"
+required = false
+doc = "Further resonant elements in the circuit (LCQ), named by id."
+
+[[node]]
+path = "/elements/{element}"
+kind = "group"
+doc = "An element described by its Butterworth–Van Dyke equivalent circuit: a motional branch (R, L, C in series) parallel to a shunt capacitance."
+
+[[node]]
+path = "/elements/{element}@order"
+dtype = "int64"
+required = false
+doc = "Position in the list (from 0); without it, the order of the names."
+
+[[node]]
+path = "/elements/{element}@type"
+enum = ["quartz", "piezo"]
+open = true
+doc = "Kind of element."
+
+[[node]]
+path = "/elements/{element}@connection"
+enum = ["series", "parallel"]
+doc = "How the element sits in the circuit: in series with the coil and capacitor, or parallel to the capacitor."
+
+[[node]]
+path = "/elements/{element}@mode"
+dtype = "string"
+required = false
+default = ""
+doc = "Id of the mode (/scene/sensors/{sensor}/modes) at the element's resonance; empty if none is listed."
+
+[[node]]
+path = "/elements/{element}/motionalResistance_Ohm"
+
+[[node]]
+path = "/elements/{element}/motionalInductance_H"
+
+[[node]]
+path = "/elements/{element}/motionalCapacitance_F"
+
+[[node]]
+path = "/elements/{element}/shuntCapacitance_F"
+required = false
+default = 0.0
