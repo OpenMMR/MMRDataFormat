@@ -11,6 +11,7 @@ DOI will name the format version they follow.
 
 | Path | What |
 |---|---|
+| `spec/` | The specification: chapters explaining the format ([spec/README.md](spec/README.md)) |
 | `schema/` | The format, machine-readable: one schema per file type and version in the schema language `mmr-schema/1` ([schema/README.md](schema/README.md)), and the readable form generated from it |
 | `examples/` | Small example files ([examples/README.md](examples/README.md)) |
 | `python/` | `mmr-data-format` (import `mmrdataformat`): reader and validator, needs only h5py and NumPy |
