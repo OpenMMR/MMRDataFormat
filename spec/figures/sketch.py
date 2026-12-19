@@ -20,7 +20,8 @@ def canvas(width_cm, height_cm):
     """A figure with one axis in centimetre coordinates, origin bottom left."""
     plt.xkcd(scale=0.8, length=120, randomness=2)
     plt.rcParams.update({"font.family": "Kalam", "font.size": 11, "path.effects": [],
-                         "lines.linewidth": 1.4, "svg.hashsalt": "mmr", "svg.fonttype": "path"})
+                         "lines.linewidth": 1.4, "lines.solid_capstyle": "round",
+                         "lines.solid_joinstyle": "round", "svg.hashsalt": "mmr", "svg.fonttype": "path"})
     fig, ax = plt.subplots(figsize=(width_cm / 2.54, height_cm / 2.54))
     ax.set_xlim(0, width_cm)
     ax.set_ylim(0, height_cm)
@@ -38,7 +39,8 @@ def text(ax, x, y, s, **kw):
 
 def arrow(ax, p, q, color=INK, rad=0.0, lw=1.3, style="-|>", ls="-"):
     ax.add_patch(FancyArrowPatch(p, q, arrowstyle=style, mutation_scale=11, color=color, lw=lw,
-                                 connectionstyle=f"arc3,rad={rad}", linestyle=ls))
+                                 connectionstyle=f"arc3,rad={rad}", linestyle=ls, capstyle="round",
+                                 joinstyle="round"))
 
 
 def save(fig, name):

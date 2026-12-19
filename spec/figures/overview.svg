@@ -3178,7 +3178,7 @@ L 90.550632 58.344882
 L 90.508839 59.344882 
 L 90.444902 60.344882 
 L 90.410557 61.440945 
-" clip-path="url(#pf7c0e0cf03)" style="fill: none; stroke: #2e8b57; stroke-linecap: square"/>
+" clip-path="url(#pf7c0e0cf03)" style="fill: none; stroke: #2e8b57; stroke-linecap: round"/>
    </g>
    <g id="line2d_2">
     <path d="M 125.829921 86.541732 
@@ -3287,7 +3287,7 @@ L 157.476473 86.583839
 L 157.972934 86.440327 
 L 158.425142 86.265119 
 L 158.570079 86.541732 
-" clip-path="url(#pf7c0e0cf03)" style="fill: none; stroke: #8e44ad; stroke-width: 1.1; stroke-linecap: square"/>
+" clip-path="url(#pf7c0e0cf03)" style="fill: none; stroke: #8e44ad; stroke-width: 1.1; stroke-linecap: round"/>
    </g>
    <g id="line2d_3">
     <path d="M 280.8 21.061417 
@@ -3317,7 +3317,7 @@ L 290.8 34.920433
 L 291.8 34.939071 
 L 292.8 34.949921 
 L 293.896063 34.954678 
-" clip-path="url(#pf7c0e0cf03)" style="fill: none; stroke: #222222; stroke-width: 1.1; stroke-linecap: square"/>
+" clip-path="url(#pf7c0e0cf03)" style="fill: none; stroke: #222222; stroke-width: 1.1; stroke-linecap: round"/>
    </g>
    <g id="text_1">
     <!-- coils, chains: /setup -->
