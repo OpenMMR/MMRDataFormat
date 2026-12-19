@@ -12,3 +12,5 @@ The chapters explain the format; the generated tables in `schema/` are the node-
 
 Appendix A: the schema language, [schema/README.md](../schema/README.md); the generated reference of each schema
 in [schema/](../schema/).
+
+PDF: `spec/build.sh` writes `build/mmr-data-format-spec.pdf` (pandoc and lualatex).
