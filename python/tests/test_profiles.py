@@ -99,7 +99,7 @@ embed = "mmr-coils-0.1"
 def test_embedded_format_checked():
     from pathlib import Path
     from mmrdataformat import coils
-    tree, problems = coils.read_coils(Path(__file__).parents[2] / "examples" / "array4.coils.toml")
+    tree, problems = coils.read_coils(Path(__file__).parents[2] / "examples" / "array4.coils.h5")
     assert problems == []
     used = set()
     _, errs, unknown = mdf.check_tree(EMBED, {"systems": {"a": tree}}, used=used)
@@ -144,21 +144,17 @@ dtype = "string"
 ''')
 
 
+EXAMPLES = {"lc-array4.mmr": "lcq", "magnetoelastic-array4.mmr": "strip"}
+
+
 def _design(name):
-    import tomllib
+    """The design of the sensor in an example measurement."""
     from pathlib import Path
-    with open(Path(__file__).parents[2] / "examples" / name, "rb") as f:
-        return _arrays(tomllib.load(f))
+    tree = mdf.read(Path(__file__).parents[2] / "examples" / name, strict=False).tree
+    return tree["scene"]["sensors"][EXAMPLES[name]]["design"]
 
 
-# Lists as NumPy arrays, as they come from HDF5.
-def _arrays(x):
-    if isinstance(x, dict):
-        return {k: _arrays(v) for k, v in x.items()}
-    return np.array(x) if isinstance(x, list) else x
-
-
-@pytest.mark.parametrize("name", ["lc-quartz.design.toml", "magnetoelastic-strip.design.toml"])
+@pytest.mark.parametrize("name", sorted(EXAMPLES))
 def test_profile_examples_valid(name):
     d = _design(name)
     used = set()
@@ -167,7 +163,7 @@ def test_profile_examples_valid(name):
 
 
 def test_profile_examples_checked():
-    d = _design("magnetoelastic-strip.design.toml")
+    d = _design("magnetoelastic-array4.mmr")
     del d["strips"]["s1"]["material"]["youngsModulus_Pa"]
     _, errs, _ = mdf.check_tree(SENSORS, {"sensors": {"a": {"design": d}}}, schemas=mdf.find_bundled)
     assert "/sensors/a/design/strips/s1/material/youngsModulus_Pa: required, missing" in errs

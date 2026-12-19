@@ -17,7 +17,9 @@ def system(parts, placements):
 
 
 def test_examples_valid():
-    for f in sorted((ROOT / "examples").glob("*.coils.toml")):
+    files = sorted((ROOT / "examples").glob("*.coils.h5"))
+    assert len(files) >= 2
+    for f in files:
         tree, problems = coils.read_coils(f, strict=False)
         assert problems == [], f
 
@@ -31,26 +33,26 @@ def test_bundled_schemas_are_published_schemas():
 
 
 def test_measured_value_in_one_row():
-    tree, _ = coils.read_coils(ROOT / "examples" / "saddle.coils.toml")
+    tree, _ = coils.read_coils(ROOT / "examples" / "saddle.coils.h5")
     r = tree["placements"]["resistance_Ohm"]
     assert r[0] == 1.62 and np.isnan(r[1:]).all()
 
 
-def test_references(tmp_path):
-    text = (ROOT / "examples" / "array4.coils.toml").read_text().replace('part = "square", position_m = [0.0135, 0.0135',
-                                                                        'part = "round", position_m = [0.0135, 0.0135')
-    p = tmp_path / "bad.coils.toml"
-    p.write_text(text.replace('{ channel = "rx4", placement = "c22" }', '{ channel = "rx5", placement = "c99" }'))
-    _, problems = coils.read_coils(p, strict=False)
+def test_references():
+    tree, _ = coils.read_coils(ROOT / "examples" / "array4.coils.h5")
+    tree["placements"]["part"][3] = "round"
+    tree["rx"]["coils"]["channel"][3] = "rx5"
+    tree["rx"]["coils"]["placement"][3] = "c99"
+    problems = coils._references(tree)
     assert any("part round is not in /parts" in e for e in problems)
     assert any("channel rx5 is not in /rx/channels" in e for e in problems)
     assert any("placement c99 is not in /placements" in e for e in problems)
 
 
-def test_schema_violation(tmp_path):
-    p = tmp_path / "bad.coils.toml"
-    p.write_text((ROOT / "examples" / "array4.coils.toml").read_text().replace('type = "coil"', 'type = "spiral"'))
-    _, problems = coils.read_coils(p, strict=False)
+def test_schema_violation():
+    tree, _ = coils.read_coils(ROOT / "examples" / "array4.coils.h5")
+    tree["parts"]["square"]["type"] = "spiral"
+    _, problems, _ = mdf.check_tree(coils.schema(), tree)
     assert any('"spiral" is not one of' in e for e in problems)
 
 

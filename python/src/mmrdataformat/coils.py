@@ -1,16 +1,10 @@
-"""Coil systems (format mmr-coils): reading from TOML or HDF5, and expansion into magpylib sources.
-
-TOML files hold the same tree as HDF5: tables and keys, with `format` and `version` at the top. A table node
-may be written as an array of inline tables (one per row); it is turned into columns here. Nested lists are in
-Julia order: the innermost list runs over the first dimension (a list of [x, y, z] points is a [3, N] array).
-"""
-import tomllib
+"""Coil systems (format mmr-coils): reading from HDF5, and expansion into magpylib sources."""
 from pathlib import Path
 
 import numpy as np
 
 from .read import FormatError, read
-from .schema import _instances, _version, bundled_schema, check_tree
+from .schema import bundled_schema
 
 FORMAT = "mmr-coils"
 
@@ -20,56 +14,11 @@ def schema(version="0.1"):
     return bundled_schema(FORMAT, version)
 
 
-def _rows_to_columns(s, tree):
-    for node in s.nodes:
-        if node.kind != "table":
-            continue
-        parent, last = node.path.rsplit("/", 1)
-        for _, pnode in _instances(tree, parent):
-            rows = pnode.get(last) if isinstance(pnode, dict) else None
-            if isinstance(rows, list):
-                cols = {}
-                for c in node.columns:
-                    if all(c.path in r for r in rows):
-                        cols[c.path] = np.array([r[c.path] for r in rows])
-                    elif c.default is not None and any(c.path in r for r in rows):
-                        cols[c.path] = np.array([r.get(c.path, c.default) for r in rows])
-                pnode[last] = cols                  # a required column missing in some rows is reported missing
-
-
-def _arrays(s, node, path=""):
-    """TOML lists of numbers become NumPy arrays (NumPy order: innermost list last)."""
-    out = {}
-    for k, v in node.items():
-        p = path + "/" + k
-        spec = s.node_for(p)
-        if isinstance(v, dict) and not (spec is not None and spec.dtype == "toml"):
-            out[k] = _arrays(s, v, p)
-        elif isinstance(v, list):
-            out[k] = np.array(v)
-        else:
-            out[k] = v
-    return out
-
-
 def read_coils(path, strict=True):
-    """Read a coil system from a .toml or an HDF5 file; returns (tree, problems)."""
+    """Read a coil system from an HDF5 file; returns (tree, problems)."""
     path = Path(path)
-    if path.suffix == ".toml":
-        with open(path, "rb") as f:
-            raw = tomllib.load(f)
-        if raw.pop("format", None) != FORMAT:
-            raise FormatError(f'{path}: format must be "{FORMAT}"')
-        version = _version(raw.pop("version", "0"))
-        s = schema()
-        if version[:2] != s.version[:2]:
-            raise FormatError(f"{path}: version {version} cannot be read with the schema {s.version}")
-        _rows_to_columns(s, raw)
-        tree, problems, _ = check_tree(s, _arrays(s, raw), version=version, decode_values=True)
-        problems += _references(tree)
-    else:
-        f = read(path, schema(), strict=False)
-        tree, problems = f.tree, f.problems + _references(f.tree)
+    f = read(path, schema(), strict=False)
+    tree, problems = f.tree, f.problems + _references(f.tree)
     if strict and problems:
         raise FormatError(f"{path}: " + "; ".join(problems))
     return tree, problems

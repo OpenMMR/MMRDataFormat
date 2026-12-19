@@ -23,7 +23,7 @@ of algorithms go to a companion file.](figures/overview.svg)
 |---|---|---|---|
 | Measurement | `mmr-measurement` | `.mmr` | One measurement: setup, sensors, plan, commanded transmission, received data, timing |
 | Processings | `mmr-processing` | `.processings.h5` | Results of algorithms run on one measurement, with their configuration |
-| Coil system | `mmr-coils` | `.coils.toml` or HDF5 | Coils, their placement, channels and responses; also embedded in every measurement |
+| Coil system | `mmr-coils` | `.coils.h5` | Coils, their placement, channels and responses; also embedded in every measurement |
 
 A measurement is written once and never changed. Results of processing go to a companion file next to it
 (`run1.mmr` and `run1.processings.h5`), which names the measurement by its id and can grow as further

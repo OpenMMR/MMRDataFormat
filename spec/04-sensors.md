@@ -125,8 +125,9 @@ The circuit's mode has type `electrical` and unit C (the charge on the capacitor
 mode. Parameter names added by the profile: `L_H`, `C_F`, `R_Ohm` (values of the instance), and for element
 modes the names of their equivalent circuit.
 
-`examples/lc-quartz.design.toml` describes an invented LCQ sensor: a 10 mm coil of 40 turns on a ferrite core,
-1 mH and 23.6 nF (32.76 kHz), with a 32.768 kHz quartz in series.
+`examples/lc-array4.mmr` holds an invented LCQ sensor: a 10 mm coil of 40 turns on a ferrite core, 1 mH and
+23.6 nF (32.76 kHz, Q 103), with a quartz in series (32.78 kHz, Q 46 000). Its two modes `circuit` and `quartz`
+have type `electrical`; the received signals are synthetic (damped sinusoids at the two modes plus noise).
 
 ## 4.5 Profile `magnetoelastic`: magnetostrictive strips
 
@@ -154,8 +155,9 @@ Modes have type `longitudinal` and unit m: the modal coordinate is the displacem
 Parameter names added by the profile: `dfdB_HzperT` (change of the natural frequency with the bias field along
 the strip) and `biasField_T` (the bias field along the strip during the measurement).
 
-`examples/magnetoelastic-strip.design.toml` describes an invented sensor: a 30 mm × 6 mm × 28 µm strip with a
-fundamental near 76 kHz, a thin coating, and a bias magnet strip 1 mm above it.
+`examples/magnetoelastic-array4.mmr` holds an invented sensor: a 30 mm × 6 mm × 28 µm strip with a
+fundamental near 76 kHz, a thin coating, and a bias magnet strip 1 mm above it; the received signals are
+synthetic (a damped sinusoid at the fundamental plus noise).
 
 ## 4.6 Further sensor types
 

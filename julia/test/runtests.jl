@@ -63,20 +63,22 @@ end
 
 @testset "coil systems" begin
   @test coilSchema().text == read(joinpath(ROOT, "schema", "mmr-coils-0.1.toml"), String)
-  for f in filter(endswith(".coils.toml"), readdir(joinpath(ROOT, "examples"); join = true))
+  files = filter(endswith(".coils.h5"), readdir(joinpath(ROOT, "examples"); join = true))
+  @test length(files) >= 2
+  for f in files
     @test readCoils(f; strict = false).problems == String[]
   end
-  t = readCoils(joinpath(ROOT, "examples", "saddle.coils.toml")).tree
+  t = readCoils(joinpath(ROOT, "examples", "saddle.coils.h5")).tree
   @test size(t["placements"]["position_m"]) == (3, 5)                 # [3, P]
   @test t["placements"]["resistance_Ohm"][1] == 1.62 && all(isnan, t["placements"]["resistance_Ohm"][2:end])
   @test t["parts"]["saddle"]["winding"]["layers"] == [5, 2]
-  bad = tempname() * ".coils.toml"
-  write(bad, replace(read(joinpath(ROOT, "examples", "array4.coils.toml"), String),
-                     "{ channel = \"rx4\", placement = \"c22\" }" => "{ channel = \"rx5\", placement = \"c99\" }",
-                     "type = \"coil\"" => "type = \"spiral\""))
-  p = readCoils(bad; strict = false).problems
+  bad = readCoils(joinpath(ROOT, "examples", "array4.coils.h5")).tree
+  bad["rx"]["coils"]["channel"][4] = "rx5"; bad["rx"]["coils"]["placement"][4] = "c99"
+  p = MMRDataFormat.coilReferences(bad)
   @test any(contains("channel rx5 is not in /rx/channels"), p)
   @test any(contains("placement c99 is not in /placements"), p)
+  bad["parts"]["square"]["type"] = "spiral"
+  _, p, _ = checkTree(coilSchema(), bad)
   @test any(contains("\"spiral\" is not one of"), p)
 end
 
@@ -190,24 +192,22 @@ end
     dtype = "string"
     """)
   sensor(d) = Dict{String,Any}("sensors" => Dict{String,Any}("a" => Dict{String,Any}("design" => d)))
-  examples = filter(endswith(".design.toml"), readdir(joinpath(ROOT, "examples"); join = true))
-  @test length(examples) >= 2
-  for f in examples
-    d = TOML.parsefile(f)
+  example(f, s) = readFile(joinpath(ROOT, "examples", f)).tree["scene"]["sensors"][s]["design"]
+  for (f, s) in (("lc-array4.mmr", "lcq"), ("magnetoelastic-array4.mmr", "strip"))
+    d = example(f, s)
     used = Set{Tuple{String,String}}()
     _, errs, unknown = checkTree(core, sensor(d); decode = true, used)
     @test isempty(errs) && isempty(unknown) && used == Set([("mmr-profile-" * d["@profile"], d["@profileVersion"])])
   end
-  me = TOML.parsefile(joinpath(ROOT, "examples", "magnetoelastic-strip.design.toml"))
+  me = example("magnetoelastic-array4.mmr", "strip")
   delete!(me["strips"]["s1"]["material"], "youngsModulus_Pa")
   _, errs, _ = checkTree(core, sensor(me))
   @test any(==("/sensors/a/design/strips/s1/material/youngsModulus_Pa: required, missing"), errs)
-  lc = TOML.parsefile(joinpath(ROOT, "examples", "lc-quartz.design.toml"))
+  lc = example("lc-array4.mmr", "lcq")
+  @test lc["coil"]["outline"]["cornerRadius_m"] == 0.0                # profile default, filled in on reading
   lc["elements"]["q1"]["@connection"] = "diagonal"
   _, errs, _ = checkTree(core, sensor(lc))
   @test any(contains("\"diagonal\" is not one of"), errs)
-  t, errs, _ = checkTree(core, sensor(TOML.parsefile(joinpath(ROOT, "examples", "lc-quartz.design.toml"))); decode = true)
-  @test t["sensors"]["a"]["design"]["coil"]["outline"]["cornerRadius_m"] == 0.0     # profile default
 end
 
 @testset "embedded formats" begin
@@ -227,7 +227,7 @@ end
     dtype = "string"
     default = ""
     """)
-  coils, problems = readCoils(joinpath(@__DIR__, "..", "..", "examples", "array4.coils.toml"))
+  coils, problems = readCoils(joinpath(@__DIR__, "..", "..", "examples", "array4.coils.h5"))
   @test isempty(problems)
   tree = Dict{String,Any}("systems" => Dict{String,Any}("a" => merge(Dict{String,Any}("@note" => "x"), coils)))
   used = Set{Tuple{String,String}}()

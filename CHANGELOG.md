@@ -2,6 +2,12 @@
 
 Format versions of the MMR Data Format. Package versions of the readers are independent.
 
+## HDF5 only
+
+All file types are HDF5; coil systems are no longer stored as TOML (`.coils.h5` instead of `.coils.toml`), and
+the sensor design examples are measurements (`lc-array4.mmr`, `magnetoelastic-array4.mmr`). Free-form nodes of
+type toml (TOML text inside a file) stay.
+
 ## Measurement 0.3 (draft): all indices from 0
 
 `source` of `/setup/txChannels` and `/setup/staticChannels` (the row of `/tx/channels` in the field system)
@@ -19,7 +25,7 @@ shapes as (strip, longitudinal harmonic, scale). Measurement 0.3: mode type `lon
 ## Coil system 0.1 (draft)
 
 Parts described once and placed many times; coils as outline, winding pack and optional bending; magpylib's
-primitives for everything else; channels as weighted sums of placements; couplings. Stored as TOML or HDF5.
+primitives for everything else; channels as weighted sums of placements; couplings. Stored in HDF5.
 Transmit and receive responses state their kind: constant, measured or (transmit only) model, a voltage
 amplifier driving the channel's resistance and inductance. The transmit response is the only drive calibration
 (no separate `drive_VperA`).

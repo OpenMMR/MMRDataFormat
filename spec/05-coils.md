@@ -3,10 +3,10 @@
 A coil system (format `mmr-coils` 0.1) describes the coils and other field sources of a setup, how they are
 wired into transmit and receive channels, and what is known about their electrical behaviour. It is what is
 needed to compute the field a transmit channel produces at a point, and the voltage a moving sensor induces in
-a receive channel. The same tree is stored as a file of its own (`.coils.toml`, or HDF5) and inside every
+a receive channel. The same tree is stored as a file of its own (`.coils.h5`) and inside every
 measurement under `/setup/fieldSystems/{receiveMode}`. The node-by-node reference is
-[mmr-coils-0.1](../schema/mmr-coils-0.1.md); the examples are `examples/array4.coils.toml` (the coil system of
-`torsion-array4.mmr`) and `examples/saddle.coils.toml`.
+[mmr-coils-0.1](../schema/mmr-coils-0.1.md); the examples are `examples/array4.coils.h5` (the coil system of
+`torsion-array4.mmr`) and `examples/saddle.coils.h5`.
 
 The description has four parts: parts (what each kind of coil or magnet is), placements (where each instance
 is), channels (how instances are wired), and couplings (what acts between them).
@@ -68,8 +68,8 @@ coordinates is R = [x, axis × x, axis]. Values measured on this instance go her
 inductance with the frequency it was measured at, and the date. NaN means not measured; then the part's
 nominal value applies.
 
-In `array4.coils.toml`, one part (a 25 mm square coil of 20 turns) is placed four times at (±13.5, ±13.5, 0)
-mm. In `saddle.coils.toml`, one saddle part is placed twice, at x = ±0.15 m with opposite axes.
+In `array4.coils.h5`, one part (a 25 mm square coil of 20 turns) is placed four times at (±13.5, ±13.5, 0)
+mm. In `saddle.coils.h5`, one saddle part is placed twice, at x = ±0.15 m with opposite axes.
 
 ## 5.4 Channels
 
@@ -81,7 +81,7 @@ factors 1 and −1.
 **Receive.** `rx/channels` lists the receive channels in order. `rx/coils` says which placements a channel
 sums: the channel voltage is the sum of `factor` times the voltage induced in each placement.
 
-![From part to channel in `array4.coils.toml`: one part, placed four times, one transmit channel per placement;
+![From part to channel in `array4.coils.h5`: one part, placed four times, one transmit channel per placement;
 a measurement refers to the channels by their row.](figures/coil-chain.svg)
 
 A measurement refers to these channels from `/setup/txChannels` and `/setup/staticChannels` (column `source`:
@@ -113,7 +113,7 @@ A measured response is interpolated linearly in its complex value between the gi
 the nearest end value outside them. The model needs no measurement and already gives the phase lag of an
 inductive load; a measured response is more accurate where one exists.
 
-`saddle.coils.toml` uses the model for its two transmit channels (R = 2 Ω, L = 1.5 mH, G = 20 and R = 1.5 Ω,
+`saddle.coils.h5` uses the model for its two transmit channels (R = 2 Ω, L = 1.5 mH, G = 20 and R = 1.5 Ω,
 L = 0.8 mH, G = 20) and a measured receive response at three frequencies.
 
 ## 5.6 Couplings
@@ -129,11 +129,3 @@ L = 0.8 mH, G = 20) and a measured receive response at three frequencies.
 
 Feedthrough matters where the receiver records while the transmitter drives, or where the transmit current
 has not fully decayed when recording starts.
-
-## 5.7 TOML and HDF5
-
-The same tree is stored in either form. In TOML, groups are tables and datasets are keys; a table node may be
-written as an array of inline tables, one per row (as the placements in the examples), and readers turn it into
-columns. Nested lists are in Julia order: the innermost list runs over the first dimension, so `vertices_m` of
-shape [3, NV] is a list of [x, y, z] points. In HDF5, and inside a measurement, the tree is stored as groups and
-datasets like the rest of the file.
