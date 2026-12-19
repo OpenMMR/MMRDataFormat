@@ -13,6 +13,10 @@ reality. A file therefore holds not only the received samples but everything nee
 geometry of the coils, the transfer functions of the transmit and receive chains, what was sent, when each
 frame was taken, and what is known about the sensors.
 
+![A measurement and what the file keeps of it. The coils excite the sensor, which rings down; the
+measurement file holds the setup, the sensors, the plan, the commands and the received samples, and results
+of algorithms go to a companion file.](figures/overview.svg)
+
 ## 1.1 File types
 
 | File type | Format | Extension | Content |

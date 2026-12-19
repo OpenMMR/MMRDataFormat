@@ -162,6 +162,9 @@ sample lies in plus its position within that segment, divided by the sampling fr
 samples. In the example frame 0 starts at 0.765 s; the recording segment begins 550 samples (11 ms) after the
 frame start, so sample k of `/rx/data/f` in frame 0 was taken at 0.765 s + (550 + k) / 50 kHz.
 
+![One frame of the example (not to scale). Only the recording segment is stored; the time of a stored
+sample counts from the measured start of its frame.](figures/frame.svg)
+
 ## 3.7 `/aux` and `/events`
 
 `/aux/{channel}` holds the readings of an auxiliary instrument of `/setup/auxChannels`: `values` of shape
