@@ -77,6 +77,9 @@ dipole field induces the signal in the receive coils. The profile covers torsion
 about an axis, restored by a fibre or by the field of a second, fixed magnet) and cantilever MMRs (a magnet on
 a beam).
 
+![Profile `mmr`. Left: a torsional MMR, its rotor on a fibre above a fixed magnet; the torsion mode rotates the
+rotor about the fibre. Right: a cantilever MMR; its bending mode moves and tilts the magnet at the tip.](figures/profile-mmr.svg)
+
 The design has three parts:
 
 - `bodies/{body}`: the rigid bodies that move. A body is either a magnet (`magnet`: shape sphere, cylinder, cube
@@ -104,6 +107,9 @@ $1/(2\pi\sqrt{LC})$, and the coil's field induces the signal. An LCQ sensor has 
 circuit, a quartz or a piezo, whose sharp resonance carries the measurement while the coil provides the
 coupling.
 
+![Profile `lc`. Left: an LCQ sensor, a coil on a ferrite core closed by a capacitor and a quartz in series. Right:
+the Butterworth–Van Dyke circuit that describes the quartz.](figures/profile-lc.svg)
+
 - `coil`: the sensor coil, described like a coil part of the coil format (chapter 5): an `outline` (circle or
   rectangle) with a `winding` pack (turns, width, height, layers), an optional bend, and a pose in the sensor
   frame (`position_m`, coil `axis`, `x`). An optional `core` (ferrite rod) gives its diameter, length and
@@ -130,6 +136,10 @@ alternating field along the strip makes it vibrate along its length; the vibrati
 $f_1 \approx \frac{1}{2L}\sqrt{E/(\rho(1-\nu^2))}$ for length L, Young's modulus E, density ρ and Poisson ratio ν. Since E depends on the
 bias field (ΔE effect), so does the frequency; a coating that takes up mass or changes stiffness makes it
 depend on the environment.
+
+![Profile `magnetoelastic`, side view with the thickness exaggerated: a coated strip with a bias magnet above
+it. In the fundamental the ends move in opposite directions about a node in the middle; below, the
+displacement along the strip in the first two harmonics.](figures/profile-magnetoelastic.svg)
 
 - `strips/{strip}`: one or more strips, each with length (along u), width (along v), thickness and pose, its
   `material` (name, Young's modulus at the bias point, density, Poisson ratio, saturation polarisation,

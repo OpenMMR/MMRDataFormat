@@ -48,6 +48,10 @@ Every part is given in its own frame. A **coil** is the usual case:
 
 The coil's axis is its z axis; a positive current gives a positive field along +z at the coil centre.
 
+![A coil part and its placement. Left: outline and winding pack in the part's own frame (z out of the page).
+Middle: the pack in cross-section with layers [3, 2]. Right: a placement puts the part into the global frame by
+its position, its axis (the part's z) and its x.](figures/coil-part.svg)
+
 Every part expands into current loops (circles and polylines) and magnets as in the Python library magpylib.
 This expansion defines the field; a reader may compute it in any other way that agrees with it.
 `mmrdataformat.coils` in this repository does it with magpylib.
@@ -76,6 +80,9 @@ factors 1 and −1.
 
 **Receive.** `rx/channels` lists the receive channels in order. `rx/coils` says which placements a channel
 sums: the channel voltage is the sum of `factor` times the voltage induced in each placement.
+
+![From part to channel in `array4.coils.toml`: one part, placed four times, one transmit channel per placement;
+a measurement refers to the channels by their row.](figures/coil-chain.svg)
 
 A measurement refers to these channels from `/setup/txChannels` and `/setup/staticChannels` (column `source`:
 the row of `tx/channels`, counted from 0)

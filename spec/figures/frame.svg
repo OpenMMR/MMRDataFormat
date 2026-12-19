@@ -3595,7 +3595,7 @@ L 207.01114 94.181102
    </g>
    <g id="text_1">
     <!-- segment 0 -->
-    <g style="fill: #5b6770" transform="translate(51.356607 31.360787) scale(0.1 -0.1)">
+    <g style="fill: #5b6770" transform="translate(51.356607 31.100787) scale(0.1 -0.1)">
      <defs>
       <path id="Kalam-Regular-58" d="M 2029 3270 
 Q 2246 3270 2438 3030 
@@ -3859,7 +3859,7 @@ z
    </g>
    <g id="text_2">
     <!-- transmit, 500 -->
-    <g style="fill: #222222" transform="translate(47.648013 42.008173) scale(0.09 -0.09)">
+    <g style="fill: #222222" transform="translate(47.648013 42.094095) scale(0.09 -0.09)">
      <defs>
       <path id="Kalam-Regular-57" d="M 582 2490 
 L 563 2970 
@@ -4003,7 +4003,7 @@ z
    </g>
    <g id="text_3">
     <!-- seg. 1 -->
-    <g style="fill: #5b6770" transform="translate(115.466562 31.094787) scale(0.09 -0.09)">
+    <g style="fill: #5b6770" transform="translate(115.466562 30.855866) scale(0.09 -0.09)">
      <defs>
       <path id="Kalam-Regular-13" d="M 928 -38 
 Q 768 -38 563 170 
@@ -4043,7 +4043,7 @@ z
    </g>
    <g id="text_4">
     <!-- pause, 50 -->
-    <g style="fill: #222222" transform="translate(108.958085 41.875173) scale(0.085 -0.085)">
+    <g style="fill: #222222" transform="translate(108.958085 41.675423) scale(0.085 -0.085)">
      <defs>
       <path id="Kalam-Regular-55" d="M 2291 3290 
 Q 2566 3290 2768 2938 
@@ -4121,7 +4121,7 @@ z
    </g>
    <g id="text_5">
     <!-- segment 2 -->
-    <g style="fill: #5b6770" transform="translate(210.287352 31.360787) scale(0.1 -0.1)">
+    <g style="fill: #5b6770" transform="translate(210.287352 31.090631) scale(0.1 -0.1)">
      <defs>
       <path id="Kalam-Regular-17" d="M 1482 736 
 Q 1978 813 2352 864 
@@ -4165,7 +4165,7 @@ z
    </g>
    <g id="text_6">
     <!-- record, 2000 samples -->
-    <g style="fill: #222222" transform="translate(192.688212 42.008173) scale(0.09 -0.09)">
+    <g style="fill: #222222" transform="translate(192.688212 42.084251) scale(0.09 -0.09)">
      <defs>
       <path id="Kalam-Regular-48" d="M 1232 96 
 Q 858 96 531 387 
@@ -4285,7 +4285,7 @@ z
    </g>
    <g id="text_7">
     <!-- /tx -->
-    <g style="fill: #d9822b" transform="translate(13.331407 72.006315) scale(0.11 -0.11)">
+    <g style="fill: #d9822b" transform="translate(13.331407 73.353987) scale(0.11 -0.11)">
      <defs>
       <path id="Kalam-Bold-14" d="M 467 -512 
 Q 326 -512 147 -288 
@@ -4368,7 +4368,7 @@ z
    </g>
    <g id="text_8">
     <!-- tone 113 Hz, 0.3 A in segment 0, nothing after -->
-    <g style="fill: #d9822b" transform="translate(138.109889 63.834945) scale(0.09 -0.09)">
+    <g style="fill: #d9822b" transform="translate(138.109889 63.888523) scale(0.09 -0.09)">
      <defs>
       <path id="Kalam-Regular-18" d="M 2099 2362 
 Q 2682 2285 3027 2073 
@@ -4613,7 +4613,7 @@ z
    </g>
    <g id="text_9">
     <!-- /rx -->
-    <g style="fill: #8e44ad" transform="translate(13.820391 110.203165) scale(0.11 -0.11)">
+    <g style="fill: #8e44ad" transform="translate(13.820391 111.550837) scale(0.11 -0.11)">
      <defs>
       <path id="Kalam-Bold-57" d="M 512 2298 
 L 474 3021 
@@ -4647,7 +4647,7 @@ z
    </g>
    <g id="text_10">
     <!-- receiver off, not stored -->
-    <g style="fill: #5b6770" transform="translate(47.385758 102.031795) scale(0.09 -0.09)">
+    <g style="fill: #5b6770" transform="translate(47.385758 102.405295) scale(0.09 -0.09)">
      <defs>
       <path id="Kalam-Regular-5b" d="M 2406 3270 
 Q 2515 3270 2617 3190 
@@ -4698,7 +4698,7 @@ z
    </g>
    <g id="text_11">
     <!-- stored in /rx/data/f -->
-    <g style="fill: #8e44ad" transform="translate(228.895479 91.118409) scale(0.09 -0.09)">
+    <g style="fill: #8e44ad" transform="translate(228.895479 91.959488) scale(0.09 -0.09)">
      <defs>
       <path id="Kalam-Regular-14" d="M 1286 1389 
 Q 896 442 681 -25 
@@ -4778,13 +4778,13 @@ z
    </g>
    <g id="text_12">
     <!-- t -->
-    <g style="fill: #222222" transform="translate(342.162482 145.951339) scale(0.1 -0.1)">
+    <g style="fill: #222222" transform="translate(342.162482 146.671026) scale(0.1 -0.1)">
      <use xlink:href="#Kalam-Regular-59"/>
     </g>
    </g>
    <g id="text_13">
     <!-- start_s -->
-    <g style="fill: #222222" transform="translate(24.11178 148.001016) scale(0.095 -0.095)">
+    <g style="fill: #222222" transform="translate(24.11178 148.514016) scale(0.095 -0.095)">
      <defs>
       <path id="Kalam-Regular-44" d="M 3539 166 
 Q 3539 58 3194 13 
@@ -4811,14 +4811,14 @@ z
    </g>
    <g id="text_14">
     <!-- t0 -->
-    <g style="fill: #222222" transform="translate(139.07794 148.001016) scale(0.095 -0.095)">
+    <g style="fill: #222222" transform="translate(139.07794 148.998664) scale(0.095 -0.095)">
      <use xlink:href="#Kalam-Regular-59"/>
      <use xlink:href="#Kalam-Regular-15" transform="translate(38.703125 0)"/>
     </g>
    </g>
    <g id="text_15">
     <!-- sample k -->
-    <g style="fill: #8e44ad" transform="translate(188.852922 148.001016) scale(0.095 -0.095)">
+    <g style="fill: #8e44ad" transform="translate(188.852922 148.08132) scale(0.095 -0.095)">
      <defs>
       <path id="Kalam-Regular-50" d="M 3027 2925 
 Q 3027 2867 2458 2323 
@@ -4864,7 +4864,7 @@ z
    </g>
    <g id="text_16">
     <!-- 550 samples -->
-    <g style="fill: #5b6770" transform="translate(67.21529 122.767228) scale(0.09 -0.09)">
+    <g style="fill: #5b6770" transform="translate(67.21529 122.843306) scale(0.09 -0.09)">
      <use xlink:href="#Kalam-Regular-1a"/>
      <use xlink:href="#Kalam-Regular-1a" transform="translate(53.703125 0)"/>
      <use xlink:href="#Kalam-Regular-15" transform="translate(107.40625 0)"/>
@@ -4880,7 +4880,7 @@ z
    </g>
    <g id="text_17">
     <!-- time of sample k  =  start_s + (550 + k) / 50 kHz -->
-    <g style="fill: #222222" transform="translate(73.11633 162.454417) scale(0.105 -0.105)">
+    <g style="fill: #222222" transform="translate(73.11633 162.984503) scale(0.105 -0.105)">
      <defs>
       <path id="Kalam-Regular-22" d="M 365 1536 
 Q 365 1645 1581 1785 

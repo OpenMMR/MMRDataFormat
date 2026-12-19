@@ -7,7 +7,7 @@ import numpy as np
 matplotlib.use("svg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
-from matplotlib.patches import FancyArrowPatch
+from matplotlib.patches import FancyArrowPatch, Polygon
 
 HERE = Path(__file__).resolve().parent
 for f in (HERE / "fonts").glob("Kalam-*.ttf"):
@@ -35,6 +35,7 @@ def text(ax, x, y, s, **kw):
     kw.setdefault("ha", "center")
     kw.setdefault("va", "center")
     kw.setdefault("color", INK)
+    kw.setdefault("linespacing", 1.0)
     ax.text(x, y, s, **kw)
 
 
@@ -69,6 +70,35 @@ def fill(ax, patch):
     patch.set_sketch_params(None)
     patch.set_edgecolor("none")
     ax.add_patch(patch)
+
+
+def hatch(ax, x0, x1, y0, y1, n, horizontal=True):
+    """A clamp, wall or ceiling: a line with short slanted ticks behind it.
+
+    horizontal: the line runs from x0 to x1 at y0, ticks reach to y1; otherwise it runs from y0 to y1 at x0 and
+    the ticks reach to x1."""
+    if horizontal:
+        stroke(ax, [x0, x1], [y0, y0], lw=1.8)
+        for x in np.linspace(x0 + 0.1, x1 - 0.1, n):
+            stroke(ax, [x, x + 0.18], [y0, y1], lw=1.1, color=GREY)
+    else:
+        stroke(ax, [x0, x0], [y0, y1], lw=1.8)
+        for y in np.linspace(y0 + 0.1, y1 - 0.1, n):
+            stroke(ax, [x0, x1], [y, y + 0.18], lw=1.1, color=GREY)
+
+
+def magnet(ax, x, y, w, h, angle=0.0, lw=1.8):
+    """A bar magnet of length w and height h centred at (x, y), magnetised along its length: south blue, north red."""
+    ca, sa = np.cos(angle), np.sin(angle)
+
+    def rot(px, py):
+        return x + ca * px - sa * py, y + sa * px + ca * py
+
+    for (a, b, col) in [(-w / 2, 0, BLUE), (0, w / 2, RED)]:
+        fill(ax, Polygon([rot(a, -h / 2), rot(b, -h / 2), rot(b, h / 2), rot(a, h / 2)], closed=True, fc=col + "cc"))
+    px, py = zip(*[rot(a, b) for a, b in [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2),
+                                          (-w / 2, -h / 2)]])
+    stroke(ax, px, py, lw=lw)
 
 
 def save(fig, name):
