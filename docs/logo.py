@@ -8,37 +8,13 @@ from matplotlib.patches import Arc, Wedge
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "spec" / "figures"))
-from sketch import BLUE, INK, PURPLE, RED, canvas  # noqa: E402
-
-LW = 2.0
-
-
-def stroke(ax, x, y, **kw):
-    kw.setdefault("color", INK)
-    kw.setdefault("lw", LW)
-    ax.plot(x, y, solid_capstyle="round", solid_joinstyle="round", **kw)
-
-
-def chevron(ax, x, y, size=0.24, spread=32):
-    """Open arrowhead at the end of the stroke (x, y): one V-shaped stroke along the stroke's final direction."""
-    d = np.array([x[-1] - x[-25], y[-1] - y[-25]])   # chord: the direction the eye reads
-    d /= np.hypot(*d)
-    wings = []
-    for s in (spread, -spread):
-        a = np.radians(180 + s)
-        wings.append([x[-1] + size * (d[0] * np.cos(a) - d[1] * np.sin(a)),
-                      y[-1] + size * (d[0] * np.sin(a) + d[1] * np.cos(a))])
-    (line,) = ax.plot([wings[0][0], x[-1], wings[1][0]], [wings[0][1], y[-1], wings[1][1]], color=INK, lw=1.7,
-                      solid_capstyle="round", solid_joinstyle="round")
-    line.set_sketch_params(scale=0.3, length=40, randomness=2)   # a short stroke barely wobbles
-
+from sketch import BLUE, PURPLE, RED, canvas, chevron, fill, stroke  # noqa: E402
 
 fig, ax = canvas(4.3, 4)
 c, r = np.array([1.6, 1.75]), 0.85
 
-# The fill stays inside the outline, so the wobbly stroke covers its edge.
-ax.add_patch(Wedge(c, 0.97 * r, 20, 200, fc=RED + "cc", ec="none"))          # north half
-ax.add_patch(Wedge(c, 0.97 * r, 200, 380, fc=BLUE + "cc", ec="none"))        # south half
+fill(ax, Wedge(c, r, 20, 200, fc=RED + "cc"))                                 # north half
+fill(ax, Wedge(c, r, 200, 380, fc=BLUE + "cc"))                               # south half
 # Ring about the fibre (front half), and where it crosses the outline on the left.
 th = np.radians(np.linspace(195, 333, 100))
 ex, ey = c[0] + 1.6 * r * np.cos(th), c[1] - 0.1 + 0.42 * r * np.sin(th)
