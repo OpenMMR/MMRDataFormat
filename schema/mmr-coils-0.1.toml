@@ -13,10 +13,8 @@ The description has four parts:
 - tx and rx: channels as weighted sums of placements;
 - couplings: quantities between instances or channels (mutual inductance, feedthrough).
 
-The same tree is stored either in HDF5 (groups and datasets; root attributes format and version) or as a TOML
-file (tables and keys; top-level keys format and version). In TOML a table node may also be written as an
-array of inline tables, one per row; readers turn it into columns. Nested TOML lists are in Julia order: the
-innermost list runs over the first dimension (vertices_m, shape [3, NV], is a list of [x, y, z] points).
+The tree is stored in HDF5 (groups and datasets; root attributes format and version), as a file of its own or
+inside a measurement.
 
 Conventions:
 - SI units; the unit is part of the name (diameter_m, resistance_Ohm). Names without a unit are dimensionless.

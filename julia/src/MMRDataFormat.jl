@@ -30,62 +30,15 @@ schemaPath(format::AbstractString, version) = joinpath(@__DIR__, "..", "schemas"
 "The coil schema (format `mmr-coils`) bundled with this package."
 coilSchema(version = "0.1") = loadSchema(schemaPath("mmr-coils", version))
 
-# TOML lists as arrays in Julia order: the innermost list runs over the first dimension.
-tomlArray(v::AbstractVector) =
-  isempty(v) ? Float64[] :
-  all(e -> e isa AbstractVector, v) ? reduce(hcat, [tomlArray(e) for e in v]) :
-  all(e -> e isa Integer, v) ? Int64.(v) :
-  all(e -> e isa Real, v) ? Float64.(v) :
-  all(e -> e isa AbstractString, v) ? String.(v) : v
-
-function tomlTree(s, node::AbstractDict, path = "")
-  out = Dict{String,Any}()
-  for (k, v) in node
-    p = path * "/" * k
-    spec = nodeFor(s, p)
-    if spec !== nothing && spec.kind === :table && v isa AbstractVector
-      out[k] = tableColumns(spec, v)
-    elseif v isa AbstractDict && !(spec !== nothing && spec.dtype == "toml")
-      out[k] = tomlTree(s, v, p)
-    else
-      out[k] = v isa AbstractVector ? tomlArray(v) : v
-    end
-  end
-  return out
-end
-
-# A table written as rows (inline tables) as columns; rows without an optional column get its default.
-function tableColumns(spec, rows)
-  cols = Dict{String,Any}()
-  for c in spec.columns
-    has = [haskey(r, c.path) for r in rows]
-    if all(has) || (any(has) && c.default !== nothing)
-      cols[c.path] = tomlArray([get(r, c.path, c.default) for r in rows])
-    end
-  end
-  return cols
-end
-
 """
     readCoils(path; strict = true) -> (tree, problems)
 
-Read a coil system (format `mmr-coils`) from a TOML or an HDF5 file and check it against the bundled schema,
-including that placements name existing parts and channel rows existing channels and placements.
+Read a coil system (format `mmr-coils`) from an HDF5 file and check it against the bundled schema, including
+that placements name existing parts and channel rows existing channels and placements.
 """
 function readCoils(path::AbstractString; strict::Bool = true)
-  s = coilSchema()
-  if endswith(path, ".toml")
-    raw = TOML.parsefile(path)
-    get(raw, "format", "") == s.format || throw(ArgumentError("$path: format must be \"$(s.format)\""))
-    v = VersionNumber(get(raw, "version", "0"))
-    (v.major, v.minor) == (s.version.major, s.version.minor) ||
-      throw(ArgumentError("$path: version $v cannot be read with the schema $(s.version)"))
-    delete!(raw, "format"); delete!(raw, "version")
-    tree, problems, _ = checkTree(s, tomlTree(s, raw); version = v, decode = true)
-  else
-    r = readFile(path; schema = s, strict = false)
-    tree, problems = r.tree, r.problems
-  end
+  r = readFile(path; schema = coilSchema(), strict = false)
+  tree, problems = r.tree, r.problems
   append!(problems, coilReferences(tree))
   strict && !isempty(problems) && throw(ArgumentError("$path: " * join(problems, "; ")))
   return (tree = tree, problems = problems)

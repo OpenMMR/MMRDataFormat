@@ -18,6 +18,13 @@ def _print_tree(node, indent=0):
             print(f"{pad}{k}: {desc}")
 
 
+def _format(path):
+    import h5py
+    with h5py.File(path, "r") as f:
+        v = f.attrs.get("format", "")
+    return v.decode() if isinstance(v, bytes) else str(v)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="mmrdataformat")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -33,7 +40,7 @@ def main(argv=None):
     schema = load_schema(a.schema) if a.schema else None
     bad = 0
     for f in a.files:
-        if f.endswith(".toml"):
+        if _format(f) == "mmr-coils":
             from .coils import read_coils
             problems = read_coils(f, strict=False)[1]
         else:
