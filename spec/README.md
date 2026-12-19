@@ -13,4 +13,5 @@ The chapters explain the format; the generated tables in `schema/` are the node-
 Appendix A: the schema language, [schema/README.md](../schema/README.md); the generated reference of each schema
 in [schema/](../schema/).
 
-PDF: `spec/build.sh` writes `build/mmr-data-format-spec.pdf` (pandoc and lualatex).
+PDF: `spec/build.sh` writes `build/mmr-data-format-spec.pdf` (pandoc, lualatex, rsvg-convert). The figures are
+drawn by the scripts in `figures/` (`figures/build.sh`, matplotlib, font Kalam under the SIL Open Font License).
