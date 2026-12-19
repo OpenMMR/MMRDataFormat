@@ -27,7 +27,9 @@ their tests check that the copies are identical.
 
 The design of a sensor follows a **sensor profile**, a schema of its own mounted at
 `/scene/sensors/{sensor}/design`: [mmr-profile-mmr-0.1](schema/mmr-profile-mmr-0.1.md) for magneto-mechanical
-resonators (torsional and cantilever). Further profiles (LC sensors) follow.
+resonators (torsional and cantilever), [mmr-profile-lc-0.1](schema/mmr-profile-lc-0.1.md) for resonant circuits
+(LC, and LCQ with a quartz or piezo), [mmr-profile-magnetoelastic-0.1](schema/mmr-profile-magnetoelastic-0.1.md)
+for magnetostrictive strips.
 
 Every file is HDF5 and embeds the schema it was written with (dataset `/schema`), so it can be checked and
 documented without the program that wrote it.

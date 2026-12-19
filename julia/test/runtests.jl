@@ -1,4 +1,4 @@
-using MMRDataFormat, HDF5, Test, Dates, UUIDs
+using MMRDataFormat, HDF5, Test, Dates, UUIDs, TOML
 
 const ROOT = dirname(dirname(@__DIR__))
 const EXAMPLE = joinpath(ROOT, "examples", "torsion-array4.mmr")
@@ -156,6 +156,58 @@ end
   @test !haskey(r.tree, "subschemas")
   @test_throws ArgumentError FileSchema(replace(core.text, "path = \"/things/{thing}/pose_m\"" => "path = \"/things/{thing}/pose_m\"\nprofile = true"))
   @test occursin("Profile mount point", schemaMarkdown(core))
+end
+
+@testset "profile examples" begin
+  core = FileSchema("""
+    schema = "mmr-schema/1"
+    format = "test-core"
+    version = "0.3"
+    [[node]]
+    path = "/sensors"
+    kind = "group"
+    [[node]]
+    path = "/sensors/{sensor}"
+    kind = "group"
+    [[node]]
+    path = "/sensors/{sensor}/design"
+    kind = "group"
+    profile = true
+    [[node]]
+    path = "/sensors/{sensor}/design@profile"
+    dtype = "string"
+    [[node]]
+    path = "/sensors/{sensor}/design@profileVersion"
+    dtype = "string"
+    [[node]]
+    path = "/sensors/{sensor}/design@id"
+    dtype = "string"
+    [[node]]
+    path = "/sensors/{sensor}/design@name"
+    dtype = "string"
+    [[node]]
+    path = "/sensors/{sensor}/design@version"
+    dtype = "string"
+    """)
+  sensor(d) = Dict{String,Any}("sensors" => Dict{String,Any}("a" => Dict{String,Any}("design" => d)))
+  examples = filter(endswith(".design.toml"), readdir(joinpath(ROOT, "examples"); join = true))
+  @test length(examples) >= 2
+  for f in examples
+    d = TOML.parsefile(f)
+    used = Set{Tuple{String,String}}()
+    _, errs, unknown = checkTree(core, sensor(d); decode = true, used)
+    @test isempty(errs) && isempty(unknown) && used == Set([("mmr-profile-" * d["@profile"], d["@profileVersion"])])
+  end
+  me = TOML.parsefile(joinpath(ROOT, "examples", "magnetoelastic-strip.design.toml"))
+  delete!(me["strips"]["s1"]["material"], "youngsModulus_Pa")
+  _, errs, _ = checkTree(core, sensor(me))
+  @test any(==("/sensors/a/design/strips/s1/material/youngsModulus_Pa: required, missing"), errs)
+  lc = TOML.parsefile(joinpath(ROOT, "examples", "lc-quartz.design.toml"))
+  lc["elements"]["q1"]["@connection"] = "diagonal"
+  _, errs, _ = checkTree(core, sensor(lc))
+  @test any(contains("\"diagonal\" is not one of"), errs)
+  t, errs, _ = checkTree(core, sensor(TOML.parsefile(joinpath(ROOT, "examples", "lc-quartz.design.toml"))); decode = true)
+  @test t["sensors"]["a"]["design"]["coil"]["outline"]["cornerRadius_m"] == 0.0     # profile default
 end
 
 @testset "embedded formats" begin

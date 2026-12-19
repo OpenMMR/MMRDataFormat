@@ -1,0 +1,41 @@
+# Invented magnetoelastic sensor: one magnetostrictive strip with a bias magnet strip above it.
+# The design subtree of /scene/sensors/{sensor}/design in a measurement file.
+"@profile" = "magnetoelastic"
+"@profileVersion" = "0.1"
+"@id" = "me-example"
+"@name" = "Magnetoelastic strip example"
+"@version" = "1"
+
+[strips.s1]
+length_m = 0.030
+width_m = 0.006
+thickness_m = 28.0e-6
+position_m = [0.0, 0.0, 0.0]
+u = [1.0, 0.0, 0.0]
+v = [0.0, 1.0, 0.0]
+
+[strips.s1.material]
+name = "amorphous ribbon (example values)"
+youngsModulus_Pa = 1.5e11
+density_kgperm3 = 7900.0
+poissonRatio = 0.3
+saturationPolarization_T = 0.9
+saturationMagnetostriction = 12.0e-6
+
+[strips.s1.coating]
+material = "polymer (example)"
+thickness_m = 2.0e-6
+
+[fixed.bias]
+"@shape" = "cuboid"
+dimensions_m = [0.030, 0.006, 50.0e-6]
+Br_T = 0.3
+direction = [1.0, 0.0, 0.0]
+position_m = [0.0, 0.0, 0.001]
+u = [1.0, 0.0, 0.0]
+v = [0.0, 1.0, 0.0]
+
+[modeShapes.longitudinal1]
+strip = ["s1"]
+harmonic = [1]
+scale = [1.0]

@@ -1,0 +1,43 @@
+# Invented LCQ sensor: a small air coil with a capacitor, tuned near a 32.768 kHz quartz in series.
+# The design subtree of /scene/sensors/{sensor}/design in a measurement file.
+"@profile" = "lc"
+"@profileVersion" = "0.1"
+"@id" = "lcq-example"
+"@name" = "LCQ example"
+"@version" = "1"
+
+[coil]
+bendRadius_m = 0.0
+position_m = [0.0, 0.0, 0.0]
+axis = [0.0, 0.0, 1.0]
+x = [1.0, 0.0, 0.0]
+
+[coil.outline]
+shape = "circle"
+diameter_m = 0.010
+
+[coil.winding]
+turns = 40.0
+width_m = 0.0008
+height_m = 0.002
+layers = [4, 10]
+
+[coil.core]
+diameter_m = 0.004
+length_m = 0.008
+relativePermeability = 20.0
+material = "ferrite (example)"
+
+[circuit]
+inductance_H = 1.0e-3
+capacitance_F = 23.6e-9
+resistance_Ohm = 2.0
+
+[elements.q1]
+"@type" = "quartz"
+"@connection" = "series"
+"@mode" = "quartz"
+motionalResistance_Ohm = 35.0e3
+motionalInductance_H = 7860.0
+motionalCapacitance_F = 3.0e-15
+shuntCapacitance_F = 1.5e-12
