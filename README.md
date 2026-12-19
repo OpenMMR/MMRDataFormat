@@ -12,6 +12,7 @@ DOI will name the format version they follow.
 | Path | What |
 |---|---|
 | `spec/` | The specification: chapters explaining the format ([spec/README.md](spec/README.md)) |
+| `docs/` | The website, https://openmmr.github.io/MMRDataFormat/ (VitePress; built from `spec/` and `schema/` with the specification PDF by `.github/workflows/docs.yml`; local preview: `cd docs && npm install && npm run dev`) |
 | `schema/` | The format, machine-readable: one schema per file type and version in the schema language `mmr-schema/1` ([schema/README.md](schema/README.md)), and the readable form generated from it |
 | `examples/` | Small example files ([examples/README.md](examples/README.md)) |
 | `python/` | `mmr-data-format` (import `mmrdataformat`): reader and validator, needs only h5py and NumPy |
