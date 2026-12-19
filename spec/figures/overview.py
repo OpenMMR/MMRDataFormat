@@ -1,42 +1,64 @@
 # Concept sketch: a measurement setup and what a measurement file keeps of it (chapter 1).
 import numpy as np
-from matplotlib.patches import Arc, Circle, Ellipse, FancyBboxPatch, Polygon, Rectangle
+from matplotlib.patches import Polygon, Wedge
 
-from sketch import BLUE, GREEN, GREY, INK, ORANGE, PURPLE, arrow, canvas, save, text
+from sketch import (BLUE, GREEN, GREY, INK, ORANGE, PURPLE, RED, canvas, chevron, fill, hatch, save, stroke,
+                    text)
 
-fig, ax = canvas(16, 8.4)
+fig, ax = canvas(16, 7.6)
 
-# --- coil array: four flat coils on a plate, seen at an angle -------------------------------------
-ax.add_patch(Polygon([(0.6, 1.4), (6.4, 1.4), (7.4, 2.9), (1.6, 2.9)], closed=True,
-                     fc=BLUE + "18", ec=BLUE, lw=1.4))
-for cx in (1.9, 3.3, 4.7, 6.1):
-    for r in (0.55, 0.42, 0.29):
-        ax.add_patch(Ellipse((cx, 2.15), 2 * r, 0.9 * r, fc="none", ec=BLUE, lw=1.1))
-text(ax, 3.9, 0.95, "coils, chains: /setup", color=BLUE)
 
-# --- sensor: sphere on a torsion fibre in a housing, ringing ---------------------------------------
-sx, sy = 4.0, 5.5
-ax.add_patch(FancyBboxPatch((sx - 0.75, sy - 0.75), 1.5, 1.6, boxstyle="round,pad=0.05,rounding_size=0.25",
-                            fc=GREEN + "18", ec=GREEN, lw=1.4))
-ax.plot([sx, sx], [sy + 0.85, sy + 0.25], color=GREEN, lw=1.0)
-ax.add_patch(Circle((sx, sy), 0.25, fc=GREEN + "55", ec=GREEN, lw=1.3))
-ax.add_patch(Arc((sx, sy - 0.05), 1.15, 0.5, theta1=195, theta2=330, ec=GREEN, lw=1.2))
-arrow(ax, (sx + 0.5, sy - 0.19), (sx + 0.57, sy - 0.07), color=GREEN, lw=1.2)
-text(ax, sx, sy + 1.25, "sensor: /scene", color=GREEN)
+def curve(p, q, bend, color, lw=1.7):
+    """A bent arrow from p to q; bend shifts the middle sideways."""
+    p, q = np.array(p), np.array(q)
+    n = np.array([-(q - p)[1], (q - p)[0]]) / np.hypot(*(q - p))
+    t = np.linspace(0, 1, 60)[:, None]
+    pts = (1 - t) * p + t * q + bend * 4 * t * (1 - t) * n
+    stroke(ax, pts[:, 0], pts[:, 1], color=color, lw=lw)
+    chevron(ax, pts[:, 0], pts[:, 1], size=0.2, color=color, lw=lw)
 
-# --- excitation and ring-down -----------------------------------------------------------------------
-arrow(ax, (2.6, 2.8), (sx - 0.8, sy - 0.6), color=ORANGE, rad=-0.25)
-text(ax, 1.9, 4.6, "excite\n(/sequence, /tx)", color=ORANGE)
-arrow(ax, (sx + 0.8, sy - 0.6), (5.4, 2.8), color=PURPLE, rad=-0.25)
-t = np.linspace(0, 1, 200)
-ax.plot(5.6 + 1.5 * t, 4.6 + 0.45 * np.exp(-3.2 * t) * np.sin(2 * np.pi * 7 * t), color=PURPLE, lw=1.1)
-text(ax, 5.75, 3.75, "ring-down: /rx", ha="left", color=PURPLE)
 
-# --- the measurement file ---------------------------------------------------------------------------
-fx, fy, fw, fh = 8.9, 1.0, 4.4, 6.6
-ax.add_patch(Polygon([(fx, fy), (fx + fw, fy), (fx + fw, fy + fh - 0.6), (fx + fw - 0.6, fy + fh),
-                      (fx, fy + fh)], closed=True, fc="white", ec=INK, lw=1.4))
-ax.plot([fx + fw - 0.6, fx + fw - 0.6, fx + fw], [fy + fh, fy + fh - 0.6, fy + fh - 0.6], color=INK, lw=1.1)
+def document(x, y, w, h, fold=0.55, fc="white", ec=INK):
+    pts = [(x, y), (x + w, y), (x + w, y + h - fold), (x + w - fold, y + h), (x, y + h), (x, y)]
+    fill(ax, Polygon(pts, closed=True, fc=fc))
+    stroke(ax, *zip(*pts), color=ec, lw=1.8)
+    stroke(ax, [x + w - fold, x + w - fold, x + w], [y + h, y + h - fold, y + h - fold], color=ec, lw=1.3)
+
+
+# --- coil array: four flat coils on a plate, seen at an angle -----------------------------------------
+plate = [(0.4, 1.2), (6.0, 1.2), (6.9, 2.6), (1.3, 2.6), (0.4, 1.2)]
+fill(ax, Polygon(plate, closed=True, fc=BLUE + "18"))
+stroke(ax, *zip(*plate), color=BLUE, lw=1.8)
+t = np.linspace(0, 2 * np.pi, 80)
+for cx in (1.75, 3.05, 4.35, 5.65):
+    for r in (0.5, 0.36, 0.22):
+        stroke(ax, cx + r * np.cos(t), 1.9 + 0.42 * r * np.sin(t), color=BLUE, lw=1.3)
+text(ax, 3.65, 0.6, "coils, chains: /setup", color=BLUE)
+
+# --- sensor: magnetized sphere on a fibre ------------------------------------------------------------
+c, r = np.array([3.65, 5.0]), 0.55
+hatch(ax, 3.1, 4.2, 6.55, 6.75, 5)
+stroke(ax, [c[0], c[0]], [c[1] + r, 6.55])
+fill(ax, Wedge(c, r, 10, 190, fc=RED + "cc"))
+fill(ax, Wedge(c, r, 190, 370, fc=BLUE + "cc"))
+th = np.linspace(0, 2 * np.pi, 120)
+stroke(ax, c[0] + r * np.cos(th), c[1] + r * np.sin(th))
+text(ax, 2.85, 5.0, "sensor: /scene", color=GREEN, ha="right")
+
+# --- excitation and ring-down ------------------------------------------------------------------------
+curve((2.65, 2.55), (3.3, 4.45), 0.25, ORANGE)
+text(ax, 1.0, 3.9, "excite", color=ORANGE)
+text(ax, 1.0, 3.45, "/sequence, /tx", color=ORANGE, fontsize=10)
+for k, rr in enumerate((0.85, 1.15)):                                   # the field it radiates
+    a = np.radians(np.linspace(-45, 15, 40))
+    stroke(ax, c[0] + rr * np.cos(a), c[1] + rr * np.sin(a), color=PURPLE, lw=2.0 - 0.6 * k, alpha=1 - 0.35 * k)
+curve((4.35, 4.3), (5.0, 2.55), 0.3, PURPLE)
+text(ax, 5.3, 3.75, "ring-down", ha="left", color=PURPLE)
+text(ax, 5.3, 3.3, "/rx", ha="left", color=PURPLE, fontsize=10)
+
+# --- the measurement file ----------------------------------------------------------------------------
+fx, fy, fw, fh = 7.6, 0.5, 4.4, 6.6
+document(fx, fy, fw, fh)
 text(ax, fx + 0.3, fy + fh - 0.45, "run1.mmr", ha="left", fontsize=13, fontweight="bold")
 rows = [("/setup", "coils, chains, timing", BLUE),
         ("/scene", "sensors", GREEN),
@@ -44,22 +66,24 @@ rows = [("/setup", "coils, chains, timing", BLUE),
         ("/tx", "commanded", ORANGE),
         ("/rx", "measured samples", PURPLE),
         ("/events, /aux", "what else happened", GREY)]
-for i, (k, v, c) in enumerate(rows):
-    y = fy + fh - 1.35 - 0.85 * i
-    text(ax, fx + 0.3, y + 0.12, k, ha="left", color=c, fontweight="bold")
-    text(ax, fx + 0.55, y - 0.27, v, ha="left", color=INK, fontsize=9.5)
+for i, (k, v, col) in enumerate(rows):
+    y = fy + fh - 1.35 - 0.88 * i
+    text(ax, fx + 0.3, y + 0.14, k, ha="left", color=col, fontweight="bold")
+    text(ax, fx + 0.5, y - 0.28, v, ha="left", fontsize=9.5)
+curve((6.3, 5.0), (7.4, 5.0), 0.0, INK)
+text(ax, 6.85, 5.95, "written", fontsize=9.5)
+text(ax, 6.85, 5.55, "once", fontsize=9.5)
 
-arrow(ax, (7.6, 4.3), (fx - 0.15, 4.3), color=INK, lw=1.6)
-text(ax, 8.2, 4.95, "written\nonce", fontsize=9)
-
-# --- companion file ---------------------------------------------------------------------------------
-px, py = 13.65, 1.0
-ax.add_patch(Rectangle((px, py), 2.4, 3.4, fc=GREY + "12", ec=GREY, lw=1.3))
-text(ax, px + 1.2, py + 2.8, "run1.\nprocessings.h5", fontsize=9, color=GREY)
-text(ax, px + 1.2, py + 1.75, "tracking", fontsize=9, color=INK)
-arrow(ax, (px + 1.2, py + 1.5), (px + 1.2, py + 0.95), color=INK, lw=1.1)
-text(ax, px + 1.2, py + 0.65, "sensing", fontsize=9, color=INK)
-arrow(ax, (fx + fw + 0.05, 5.6), (px + 1.2, py + 3.55), color=GREY, rad=-0.35, ls="--")
-text(ax, 15.2, 5.9, "results,\nby id", fontsize=9.5, color=GREY)
+# --- companion file ----------------------------------------------------------------------------------
+px, py, pw, ph = 12.75, 0.5, 3.15, 3.9
+document(px, py, pw, ph, fold=0.45, fc=GREY + "14", ec=GREY)
+text(ax, px + 0.25, py + ph - 0.45, "run1.", ha="left", fontsize=10, color=GREY, fontweight="bold")
+text(ax, px + 0.25, py + ph - 0.9, "processings.h5", ha="left", fontsize=9.5, color=GREY, fontweight="bold")
+text(ax, px + pw / 2, py + 1.95, "tracking", fontsize=10)
+curve((px + pw / 2, py + 1.65), (px + pw / 2, py + 1.05), 0.0, INK, lw=1.3)
+text(ax, px + pw / 2, py + 0.7, "sensing", fontsize=10)
+curve((fx + fw + 0.15, 5.7), (px + pw / 2, py + ph + 0.2), 0.25, GREY)
+text(ax, 14.3, 6.75, "results, they name", fontsize=10, color=GREY)
+text(ax, 14.3, 6.3, "the measurement id", fontsize=10, color=GREY)
 
 save(fig, "overview")
