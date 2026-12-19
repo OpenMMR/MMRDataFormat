@@ -42,6 +42,7 @@ export default defineConfig({
       { text: 'Specification', link: '/spec/01-overview' },
       { text: 'Schemas', link: '/schema/' },
       { text: 'PDF', link: `${base}mmr-data-format-spec.pdf`, target: '_blank' },
+      { text: 'Data', link: 'https://openmmr.github.io/MMRData/' },
     ],
     sidebar: [
       { text: 'Specification · 0.3 draft', items: chapters.map(([f, t]) => ({ text: t, link: `/spec/${f}` })) },
