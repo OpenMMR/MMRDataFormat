@@ -27,7 +27,7 @@ const schemas = ['mmr-measurement-0.3', 'mmr-processing-0.3', 'mmr-coils-0.1', '
 const base = '/MMRDataFormat/'
 
 export default defineConfig({
-  title: 'MMR Data Format',
+  title: 'MMRDataFormat',
   description: 'An open file format for measurements with wireless magnetic resonant sensors',
   base,
   head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }]],

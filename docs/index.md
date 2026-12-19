@@ -2,7 +2,7 @@
 layout: home
 
 hero:
-  name: MMR Data Format
+  name: MMRDataFormat
   text: Open data for wireless magnetic sensors
   tagline: Measurements with magneto-mechanical resonators, LC circuits and magnetoelastic strips, in self-describing HDF5 files that hold everything needed to interpret them. Draft, format version 0.3.
   image:
