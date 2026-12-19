@@ -120,6 +120,7 @@ measured". It is resolved to concrete tones when the measurement starts, and tho
 | `chirp` | linear sweep from `f0_Hz` to `f1_Hz` over the segment, peak `current_A` | `f0_Hz`, `f1_Hz`, `current_A`, `phase_rad` |
 | `samples` | `numSamples` currents from `firstSample` on in `/tx/samples_A`, at the sampling frequency | `firstSample`, `numSamples` |
 | `sensorTones` | plan only (see above) | `current_A` |
+| `unknown` | something was sent whose shape was not recorded (converted data) | `f0_Hz` where known |
 
 A tone of `/tx/tones` is current_A · sin(2π f_Hz t + phase_rad) with t from the start of the segment. All
 waveforms are given as **channel currents**; the transmit response of the field system converts them to DAQ
@@ -149,15 +150,16 @@ example `/rx/data/f` has shape [2000, 4, 19] (NumPy: (19, 4, 2000)).
 
 The values are the voltage at the DAQ input. Either they are float32 volts, or int16 raw counts of the DAQ;
 then the voltage is value × `dataScale_V` + `dataOffset_V` of the channel. int16 stores the counts without
-loss at half the size. The chain from the coil to the DAQ input is the receive response of the field system.
+loss at half the size. Data converted from a source that does not state its unit have `dataScale_V` NaN: the
+values are proportional to the voltage, with an unknown scale. The chain from the coil to the DAQ input is the receive response of the field system.
 
 **Monitored currents.** Where current monitors record the transmit currents with the receive data,
 `/rx/monitor/{frameType}` holds them in the same layout, with the auxiliary channels in `monitorChannels`
 and their own scale and offset.
 
 **Frames.** `/rx/frames` lists every recorded frame in time order: its index in the sequence (`frame`), its
-type, its row along F in `/rx/data/{frameType}`, and when it started (`start_s`), as measured. A planned frame
-without a row was lost. The time of stored sample k of a frame is `start_s` plus the start of the segment the
+type, its row along F in `/rx/data/{frameType}`, and when it started (`start_s`), as measured; NaN if the start
+was not recorded (data converted from such sources). A planned frame without a row was lost. The time of stored sample k of a frame is `start_s` plus the start of the segment the
 sample lies in plus its position within that segment, divided by the sampling frequency where counted in
 samples. In the example frame 0 starts at 0.765 s; the recording segment begins 550 samples (11 ms) after the
 frame start, so sample k of `/rx/data/f` in frame 0 was taken at 0.765 s + (550 + k) / 50 kHz.

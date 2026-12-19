@@ -429,7 +429,7 @@ rows at frame 0 state the start. The waveform of a segment not listed is off.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `waveforms` | table |  |  | yes | Waveforms, referenced by row from /sequence/tx and /tx/commanded. kind = off: no output; tones: the sum of the tones firstTone … firstTone + numTones − 1 of /tx/tones; chirp: a linear sweep from f0_Hz to f1_Hz over the segment; samples: numSamples values from firstSample on in /tx/samples_A at the sampling frequency; sensorTones (plan only): one tone per measured sensor at its natural frequency, current_A in total. |
+| `waveforms` | table |  |  | yes | Waveforms, referenced by row from /sequence/tx and /tx/commanded. kind = off: no output; tones: the sum of the tones firstTone … firstTone + numTones − 1 of /tx/tones; chirp: a linear sweep from f0_Hz to f1_Hz over the segment; samples: numSamples values from firstSample on in /tx/samples_A at the sampling frequency; sensorTones (plan only): one tone per measured sensor at its natural frequency, current_A in total; unknown: the channel sent something whose shape was not recorded, f0_Hz its frequency where known (data converted from sources that do not describe their transmission). |
 | `tones` | table |  |  | no | Tones of the tones waveforms: current_A · sin(2π f_Hz t + phase_rad), t from the segment start. |
 | `samples_A` | dataset | `float64` | [Q] | no | Current samples of all samples waveforms, one after the other. |
 | `commanded` | table |  |  | yes | Commanded waveforms over the measurement, one row per change. |
@@ -442,7 +442,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 
 | Column | Type | Shape | Required | Description |
 |---|---|---|---|---|
-| `kind` | one of: `off`, `tones`, `chirp`, `samples`, `sensorTones` | [R] | yes |  |
+| `kind` | one of: `off`, `tones`, `chirp`, `samples`, `sensorTones`, `unknown` | [R] | yes |  |
 | `current_A` | `float64` | [R] | no, default NaN | Peak current (chirp, sensorTones). |
 | `f0_Hz` | `float64` | [R] | no, default NaN |  |
 | `f1_Hz` | `float64` | [R] | no, default NaN |  |
@@ -511,7 +511,7 @@ Level 3: what was measured, and when.
 |---|---|---|---|---|---|
 | `samplingFrequency_Hz` | dataset | `float64` | scalar | yes | baseFrequency_Hz / decimation of the setup and sequence; given for readers. |
 | `data` | group |  |  | yes | Receive samples, one array per frame type. |
-| `dataScale_V` | dataset | `float64` | [C] | no | Volts at the DAQ input per stored unit of /rx/data, per RX channel; absent: 1 (float32 data only). |
+| `dataScale_V` | dataset | `float64` | [C] | no | Volts at the DAQ input per stored unit of /rx/data, per RX channel; absent: 1 (float32 data only). NaN: the scale is not known; the values are proportional to the voltage (data converted from sources that do not state their unit). |
 | `dataOffset_V` | dataset | `float64` | [C] | no | Volts at the DAQ input of a stored zero, per RX channel; absent: 0. |
 | `monitor` | group |  |  | no | TX currents recorded with the receive data (current monitors on DAQ inputs), one array per frame type. |
 | `monitorChannels` | dataset | `string` | [M] | no | Auxiliary channels (of /setup/auxChannels) of the M dimension of /rx/monitor. |
@@ -528,7 +528,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 | `frame` | `int64` | [R] | yes | Index of the frame in the sequence. |
 | `frameType` | `string` | [R] | yes |  |
 | `row` | `int64` | [R] | yes | Index along F in /rx/data/{frameType}. |
-| `start_s` | `float64` | [R] | yes | Start of the frame on the measurement clock, as measured. |
+| `start_s` | `float64` | [R] | yes | Start of the frame on the measurement clock, as measured; NaN if it was not recorded. |
 
 ## `/rx/data`
 

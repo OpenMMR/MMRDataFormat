@@ -2,6 +2,12 @@
 
 Format versions of the MMR Data Format. Package versions of the readers are independent.
 
+## Measurement 0.3 (draft): what a source does not state
+
+For data converted from sources that do not describe everything: `/rx/dataScale_V` may be NaN (values
+proportional to the voltage, scale unknown), `start_s` of `/rx/frames` may be NaN (start not recorded), and the
+waveform kind `unknown` marks a transmission whose shape was not recorded.
+
 ## HDF5 only
 
 All file types are HDF5; coil systems are no longer stored as TOML (`.coils.h5` instead of `.coils.toml`), and
