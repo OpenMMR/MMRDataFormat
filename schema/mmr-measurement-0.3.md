@@ -114,7 +114,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 | Column | Type | Shape | Required | Description |
 |---|---|---|---|---|
 | `id` | `string` | [R] | yes |  |
-| `source` | `int64` | [R] | yes | Transmit channel of the field systems that the channel drives: row of /tx/channels, counted from 1. |
+| `source` | `int64` | [R] | yes | Transmit channel of the field systems that the channel drives: row of /tx/channels, counted from 0. |
 | `maxCurrent_A` | `float64` | [R] | no, default Inf | Largest allowed peak current. |
 
 ### Table `/setup/rxChannels`
@@ -133,7 +133,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 |---|---|---|---|---|
 | `id` | `string` | [R] | yes |  |
 | `type` | one of (or other): `dc`, `gradient` | [R] | yes |  |
-| `source` | `int64` | [R] | yes |  |
+| `source` | `int64` | [R] | yes | Transmit channel of the field systems that the channel drives: row of /tx/channels, counted from 0. |
 | `maxCurrent_A` | `float64` | [R] | no, default Inf |  |
 
 ### Table `/setup/auxChannels`
@@ -166,7 +166,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 
 | Column | Type | Shape | Required | Description |
 |---|---|---|---|---|
-| `daqChannel` | `int64` | [R] | yes |  |
+| `daqChannel` | `int64` | [R] | yes | DAQ input, counted from 0. |
 | `rxChannel` | `string` | [R] | yes |  |
 
 ## `/setup/fieldSystems`
@@ -175,14 +175,14 @@ Field system of each receive mode, named by the mode.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `{receiveMode}` | group |  |  | yes | The coil system of the receive mode (format mmr-coils 0.1): coils and their positions, transmit and receive channels with their weights, the transmit and receive responses over frequency, and the feedthrough. Transmit channel `source` of /setup/txChannels is the row of /tx/channels counted from 1; receive channels are in the order of /rx/channels. |
+| `{receiveMode}` | group |  |  | yes | The coil system of the receive mode (format mmr-coils 0.1): coils and their positions, transmit and receive channels with their weights, the transmit and receive responses over frequency, and the feedthrough. The column `source` of /setup/txChannels and /setup/staticChannels is the row of /tx/channels, counted from 0; receive channels are in the order of /rx/channels. |
 
 ## `/setup/fieldSystems/{receiveMode}`
 
 The coil system of the receive mode (format mmr-coils 0.1): coils and their positions, transmit and receive
-channels with their weights, the transmit and receive responses over frequency, and the feedthrough. Transmit
-channel `source` of /setup/txChannels is the row of /tx/channels counted from 1; receive channels are in the
-order of /rx/channels.
+channels with their weights, the transmit and receive responses over frequency, and the feedthrough. The column
+`source` of /setup/txChannels and /setup/staticChannels is the row of /tx/channels, counted from 0; receive
+channels are in the order of /rx/channels.
 
 *Mount point: the rest of its content is a `mmr-coils` 0.1 tree, its paths relative to this group.*
 

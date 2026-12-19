@@ -36,10 +36,10 @@ identify the setup.
 **Channels.** Three tables list the channels by id:
 
 - `txChannels` (id, `source`, `maxCurrent_A`): the transmit channels. `source` is the transmit channel of the
-  coil system that the channel drives (the row of `/tx/channels` in the field system, counted from 1).
+  coil system that the channel drives (the row of `/tx/channels` in the field system).
 - `rxChannels` (id): the receive channels, in the order of the C dimension of the received data.
 - `staticChannels` (id, `type`, `source`, `maxCurrent_A`), optional: channels with a current constant within
-  a frame, of type `dc` or `gradient`.
+  a frame, of type `dc` or `gradient`; `source` as for the transmit channels.
 - `auxChannels` (id, `quantity`, `unit`, `source`, `txChannel`), optional: other instruments. A current
   monitor names the transmit channel it measures in `txChannel`.
 

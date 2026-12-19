@@ -144,6 +144,7 @@ doc = "DAQ input of each RX channel, where it is not the channel's position."
 [[node.column]]
 name = "daqChannel"
 dtype = "int64"
+doc = "DAQ input, counted from 0."
 [[node.column]]
 name = "rxChannel"
 dtype = "string"
@@ -158,7 +159,7 @@ dtype = "string"
 [[node.column]]
 name = "source"
 dtype = "int64"
-doc = "Transmit channel of the field systems that the channel drives: row of /tx/channels, counted from 1."
+doc = "Transmit channel of the field systems that the channel drives: row of /tx/channels, counted from 0."
 [[node.column]]
 name = "maxCurrent_A"
 default = inf
@@ -188,6 +189,7 @@ open = true
 [[node.column]]
 name = "source"
 dtype = "int64"
+doc = "Transmit channel of the field systems that the channel drives: row of /tx/channels, counted from 0."
 [[node.column]]
 name = "maxCurrent_A"
 default = inf
@@ -230,9 +232,9 @@ kind = "group"
 embed = "mmr-coils-0.1"
 doc = """
 The coil system of the receive mode (format mmr-coils 0.1): coils and their positions, transmit and receive
-channels with their weights, the transmit and receive responses over frequency, and the feedthrough. Transmit
-channel `source` of /setup/txChannels is the row of /tx/channels counted from 1; receive channels are in the
-order of /rx/channels."""
+channels with their weights, the transmit and receive responses over frequency, and the feedthrough. The column
+`source` of /setup/txChannels and /setup/staticChannels is the row of /tx/channels, counted from 0; receive
+channels are in the order of /rx/channels."""
 
 # ================================================================ scene
 

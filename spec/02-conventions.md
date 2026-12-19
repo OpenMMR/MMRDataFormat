@@ -59,8 +59,8 @@ Dimensions are named by capital letters, and every node with the same dimension 
 the C of `/rx/data` is the number of rows of `/setup/rxChannels`. Some dimensions are bound per instance
 (S and F per frame type), which the schema states.
 
-Indices stored in the file (frames, rows, segments, waveforms, tones) count **from 0**. The only exception
-is the column `source` of `/setup/txChannels`, which counts transmit channels of the coil system from 1.
+Indices stored in the file (frames, rows, segments, waveforms, tones, channels of the coil system) count
+**from 0**, as rows in HDF5 and NumPy do. Julia readers add 1 where they index.
 
 ## 2.5 Time
 
