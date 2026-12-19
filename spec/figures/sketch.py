@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import matplotlib
+import numpy as np
 
 matplotlib.use("svg")
 import matplotlib.pyplot as plt
@@ -41,6 +42,33 @@ def arrow(ax, p, q, color=INK, rad=0.0, lw=1.3, style="-|>", ls="-"):
     ax.add_patch(FancyArrowPatch(p, q, arrowstyle=style, mutation_scale=11, color=color, lw=lw,
                                  connectionstyle=f"arc3,rad={rad}", linestyle=ls, capstyle="round",
                                  joinstyle="round"))
+
+
+def stroke(ax, x, y, color=INK, lw=2.0, **kw):
+    """A hand-drawn line through the points (x, y), with round ends and corners."""
+    (line,) = ax.plot(x, y, color=color, lw=lw, solid_capstyle="round", solid_joinstyle="round", **kw)
+    return line
+
+
+def chevron(ax, x, y, size=0.24, spread=32, color=INK, lw=1.7):
+    """Open arrowhead at the end of the stroke (x, y): one V-shaped stroke along the stroke's final direction."""
+    k = min(25, len(x) - 1)
+    d = np.array([x[-1] - x[-1 - k], y[-1] - y[-1 - k]])   # chord: the direction the eye reads
+    d /= np.hypot(*d)
+    wings = []
+    for s in (spread, -spread):
+        a = np.radians(180 + s)
+        wings.append([x[-1] + size * (d[0] * np.cos(a) - d[1] * np.sin(a)),
+                      y[-1] + size * (d[0] * np.sin(a) + d[1] * np.cos(a))])
+    line = stroke(ax, [wings[0][0], x[-1], wings[1][0]], [wings[0][1], y[-1], wings[1][1]], color=color, lw=lw)
+    line.set_sketch_params(scale=0.3, length=40, randomness=2)   # a short stroke barely wobbles
+
+
+def fill(ax, patch):
+    """Adds a filled area drawn without wobble, so a hand-drawn outline at its exact edge covers it."""
+    patch.set_sketch_params(None)
+    patch.set_edgecolor("none")
+    ax.add_patch(patch)
 
 
 def save(fig, name):
