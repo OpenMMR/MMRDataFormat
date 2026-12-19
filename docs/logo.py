@@ -47,7 +47,7 @@ cross = np.arctan2(ey - c[1], ex - c[0])[np.argmin(np.abs(np.hypot(ex - c[0], ey
 # Outline: one closed turn that starts and ends under the ring, so the joint is hidden.
 t = np.linspace(cross, cross + 2 * np.pi, 240)
 stroke(ax, c[0] + r * np.cos(t), c[1] + r * np.sin(t))
-stroke(ax, [c[0], c[0] + 0.02], [c[1] + r, 3.85])                             # fibre
+stroke(ax, [c[0], c[0] + 0.02], [c[1] + r, c[1] + r + 0.7])                       # fibre
 
 stroke(ax, ex, ey, lw=1.7)                                                    # rotation about the fibre
 chevron(ax, ex, ey)
