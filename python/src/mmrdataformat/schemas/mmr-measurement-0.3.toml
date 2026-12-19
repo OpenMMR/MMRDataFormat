@@ -683,10 +683,12 @@ doc = """
 Waveforms, referenced by row from /sequence/tx and /tx/commanded. kind = off: no output; tones: the sum of
 the tones firstTone … firstTone + numTones − 1 of /tx/tones; chirp: a linear sweep from f0_Hz to f1_Hz over
 the segment; samples: numSamples values from firstSample on in /tx/samples_A at the sampling frequency;
-sensorTones (plan only): one tone per measured sensor at its natural frequency, current_A in total."""
+sensorTones (plan only): one tone per measured sensor at its natural frequency, current_A in total; unknown: the
+channel sent something whose shape was not recorded, f0_Hz its frequency where known (data converted from
+sources that do not describe their transmission)."""
 [[node.column]]
 name = "kind"
-enum = ["off", "tones", "chirp", "samples", "sensorTones"]
+enum = ["off", "tones", "chirp", "samples", "sensorTones", "unknown"]
 [[node.column]]
 name = "current_A"
 default = nan
@@ -856,7 +858,7 @@ DAQ input (gain, frequency response) is the receive transfer function of the fie
 path = "/rx/dataScale_V"
 shape = ["C"]
 required = false
-doc = "Volts at the DAQ input per stored unit of /rx/data, per RX channel; absent: 1 (float32 data only)."
+doc = "Volts at the DAQ input per stored unit of /rx/data, per RX channel; absent: 1 (float32 data only). NaN: the scale is not known; the values are proportional to the voltage (data converted from sources that do not state their unit)."
 
 [[node]]
 path = "/rx/dataOffset_V"
@@ -915,7 +917,7 @@ dtype = "int64"
 doc = "Index along F in /rx/data/{frameType}."
 [[node.column]]
 name = "start_s"
-doc = "Start of the frame on the measurement clock, as measured."
+doc = "Start of the frame on the measurement clock, as measured; NaN if it was not recorded."
 
 [[node]]
 path = "/aux"
