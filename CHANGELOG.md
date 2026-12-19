@@ -35,5 +35,5 @@ mounts a fixed schema; files carry the schemas they mount under `/subschemas`. F
 (`/setup/fieldSystems/{receiveMode}`) are coil systems (`mmr-coils` 0.1, embedded) with their transmit and
 receive responses; `/setup/transferFunctions` is gone.
 
-First format defined by a schema. Earlier files (written by the predecessors of MMRBase) are called 0.1 (legacy)
-and 0.2; MMRBase reads them and writes 0.3.
+First format defined by a schema. Earlier files (written by earlier acquisition software) are called 0.1
+(legacy) and 0.2; they are not described by a schema.

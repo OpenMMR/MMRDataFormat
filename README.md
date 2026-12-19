@@ -66,8 +66,7 @@ data = getpath(r.tree, "/rx/data/f")          # [S, C, F] as in the specificatio
 validate("run1.mmr")                          # problems, empty if valid
 ```
 
-MMRDataFormat reads into plain values. MMRBase (part of MMR.jl) reads and writes the format into its data model;
-it takes the schemas from MMRDataFormat.jl.
+Both readers return plain values (nested dictionaries and arrays); programs build their own data model on top.
 
 ## Versions
 
