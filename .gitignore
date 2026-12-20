@@ -11,3 +11,4 @@ docs/schema/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
 docs/public/mmr-data-format-spec.pdf
+python/uv.lock
