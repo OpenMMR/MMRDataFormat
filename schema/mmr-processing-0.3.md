@@ -44,7 +44,7 @@ One run of an algorithm on (part of) the measurement.
 | `measurementHash` | dataset | `string` | scalar | no, default empty | Hash of the measurement file, if the producer computed one. |
 | `parent` | dataset | `uuid` | scalar | no | Processing this one builds on (e.g. tracking on top of a frequency estimate). |
 | `created` | dataset | `datetime` | scalar | yes | When the processing was made (UTC). |
-| `method` | dataset | `string` | scalar | yes | Name of the algorithm (e.g. a Julia type name). |
+| `method` | dataset | `string` | scalar | yes | Name of the method, in words or as the program calls it. |
 | `configuration` | dataset | `toml` | scalar | yes | Complete configuration of the algorithm: enough to run it again on the same data. |
 | `frames` | dataset | `int64` | [NF] | yes | Frames of the measurement that were processed (index in the sequence). |
 | `modes` | group |  |  | no | Estimates per (sensor, mode, frame). |
@@ -159,7 +159,7 @@ Software that produced the processing.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `julia` | dataset | `string` | scalar | no, default empty |  |
+| `software` | dataset | `string` | scalar | no, default empty | The program that wrote the file, with its version (e.g. `mytool 1.2.0`); empty if not recorded. |
 | `host` | dataset | `string` | scalar | no, default empty |  |
 | `configHash` | dataset | `string` | scalar | no, default empty |  |
 | `packages` | table |  |  | no |  |

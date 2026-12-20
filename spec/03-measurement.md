@@ -179,8 +179,8 @@ by the operator, each with its time, the frame concerned (−1 if none) and free
 
 ## 3.8 `/provenance`
 
-Which software wrote the file and with which configuration: the Julia version, the host, the setup, a hash of
-the configuration files, and a table of package names and versions. Readers do not need it to interpret the
+Which software wrote the file and with which configuration: the program and its version (`software`), the host,
+the setup, a hash of the configuration files, and a table of package names and versions. Readers do not need it to interpret the
 data.
 
 ## 3.9 Reading the example

@@ -577,7 +577,7 @@ Software and configuration that produced the file.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `julia` | dataset | `string` | scalar | no, default empty |  |
+| `software` | dataset | `string` | scalar | no, default empty | The program that wrote the file, with its version (e.g. `mytool 1.2.0`); empty if not recorded. |
 | `host` | dataset | `string` | scalar | no, default empty |  |
 | `setup` | dataset | `string` | scalar | no, default empty | Setup id and version. |
 | `configHash` | dataset | `string` | scalar | no, default empty | Hash of the configuration files used. |
