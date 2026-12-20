@@ -54,7 +54,7 @@ doc = "When the processing was made (UTC)."
 [[node]]
 path = "/processings/{processing}/method"
 dtype = "string"
-doc = "Name of the algorithm (e.g. a Julia type name)."
+doc = "Name of the method, in words or as the program calls it."
 
 [[node]]
 path = "/processings/{processing}/configuration"
@@ -246,9 +246,10 @@ kind = "group"
 doc = "Software that produced the processing."
 
 [[node]]
-path = "/processings/{processing}/provenance/julia"
+path = "/processings/{processing}/provenance/software"
 dtype = "string"
 default = ""
+doc = "The program that wrote the file, with its version (e.g. `mytool 1.2.0`); empty if not recorded."
 
 [[node]]
 path = "/processings/{processing}/provenance/host"

@@ -170,7 +170,7 @@ function synthetic(path; id, sensor, design, modes, extra, fTx, notes, seed,
     "measurement" => dict("id" => UUID(id), "start" => DateTime(2026, 12, 19, 12), "operator" => "",
                           "notes" => notes, "system" => ""),
     "setup" => setup, "scene" => scene, "sequence" => sequence, "tx" => tx, "rx" => rx,
-    "provenance" => dict("host" => "example", "julia" => "", "setup" => "", "configHash" => ""))
+    "provenance" => dict("host" => "example", "software" => "", "setup" => "", "configHash" => ""))
   writeSchemaFile(path, loadSchema(schemaPath("mmr-measurement", "0.3")), tree)
 end
 

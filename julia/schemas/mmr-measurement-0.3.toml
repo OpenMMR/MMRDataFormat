@@ -989,9 +989,10 @@ kind = "group"
 doc = "Software and configuration that produced the file."
 
 [[node]]
-path = "/provenance/julia"
+path = "/provenance/software"
 dtype = "string"
 default = ""
+doc = "The program that wrote the file, with its version (e.g. `mytool 1.2.0`); empty if not recorded."
 
 [[node]]
 path = "/provenance/host"
