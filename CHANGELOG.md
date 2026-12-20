@@ -2,6 +2,17 @@
 
 Format versions of the MMR Data Format. Package versions of the readers are independent.
 
+## Results 0.3 (draft): results, one extension, file ids
+
+- Results instead of processings: the format `mmr-results` (was `mmr-processing`), with `/results/{result}`
+  (was `/processings/{processing}`) and a file id `/id`. A results file may hold results of several measurements.
+- One extension `.mmr` for every file of the format (measurements, results, coil systems); the kind is the root
+  attribute `format`. Plain folders: `<name>.results.mmr` next to `<name>.mmr`; coil system files get an optional
+  `/id`.
+- Derived measurements: `/measurement/derivedFrom` and `/measurement/derivation` for samples that are not as
+  acquired.
+- Dataset stores (chapter 6.7): files are identified by the ids inside them, not by their names.
+
 ## Measurement 0.3 (draft): what a source does not state
 
 For data converted from sources that do not describe everything: `/rx/dataScale_V` may be NaN (values

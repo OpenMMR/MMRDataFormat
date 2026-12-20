@@ -2,7 +2,7 @@
 
 A file format for measurements with magneto-mechanical resonators (MMRs) and related wireless magnetic sensors:
 receive data, what the transmitter was commanded to send, the setup and field systems, the sensors and what is
-known about them, and the results of processing them.
+known about them, and the results estimated from them.
 
 **Status: draft (format version 0.3).** The format may still change before the first data release; files with a
 DOI will name the format version they follow.
@@ -24,8 +24,8 @@ their tests check that the copies are identical.
 | File type | Schema | Extension |
 |---|---|---|
 | Measurement | [mmr-measurement-0.3](schema/mmr-measurement-0.3.md) | `.mmr` |
-| Processings of a measurement | [mmr-processing-0.3](schema/mmr-processing-0.3.md) | `.processings.h5`, next to the measurement |
-| Coil system (draft; also the field systems inside measurements) | [mmr-coils-0.1](schema/mmr-coils-0.1.md) | `.coils.h5` |
+| Results of measurements | [mmr-results-0.3](schema/mmr-results-0.3.md) | `.mmr` (`<name>.results.mmr` next to the measurement) |
+| Coil system (draft; also the field systems inside measurements) | [mmr-coils-0.1](schema/mmr-coils-0.1.md) | `.mmr` |
 
 The design of a sensor follows a **sensor profile**, a schema of its own mounted at
 `/scene/sensors/{sensor}/design`: [mmr-profile-mmr-0.1](schema/mmr-profile-mmr-0.1.md) for magneto-mechanical
@@ -51,7 +51,7 @@ f = mdf.read("run1.mmr")                       # checked against the embedded sc
 data = mdf.get(f.tree, "/rx/data/f")           # NumPy order: [S, C, F] in the specification is (F, C, S)
 fs = mdf.get(f.tree, "/rx/samplingFrequency_Hz")
 
-tree, _ = mdf.coils.read_coils("setup.coils.h5")
+tree, _ = mdf.coils.read_coils("setup-coils.mmr")
 B = mdf.coils.field(tree, [[0, 0, 0.03]])      # per placement at 1 A, with magpylib (pip install "mmr-data-format[fields]")
 ```
 

@@ -1,4 +1,4 @@
-# Writes the example files that are not recordings: the coil systems array4.coils.h5 and saddle.coils.h5, and
+# Writes the example files that are not recordings: the coil systems array4-coils.mmr and saddle-coils.mmr, and
 # the synthetic measurements lc-array4.mmr and magnetoelastic-array4.mmr, which take the setup of
 # torsion-array4.mmr and replace sensor, sequence and data.
 #
@@ -71,8 +71,10 @@ saddle = dict(
                                     "im" => [0.0, -0.6, -4.2], "unit" => "V/V"))))
 
 coilSchema = loadSchema(schemaPath("mmr-coils", "0.1"))
-writeSchemaFile(joinpath(DIR, "array4.coils.h5"), coilSchema, array4)
-writeSchemaFile(joinpath(DIR, "saddle.coils.h5"), coilSchema, saddle)
+# a coil file has an id of its own; the coil systems embedded in the measurements below have none
+fileId(name) = string(uuid5(UUID("3f2b9c1e-5a7d-4e6b-8c0f-1d2e3f4a5b6c"), name))
+writeSchemaFile(joinpath(DIR, "array4-coils.mmr"), coilSchema, merge(array4, dict("id" => fileId("array4-coils"))))
+writeSchemaFile(joinpath(DIR, "saddle-coils.mmr"), coilSchema, merge(saddle, dict("id" => fileId("saddle-coils"))))
 
 # ------------------------------------------------------------------------------------------ sensor designs
 
@@ -196,4 +198,4 @@ synthetic(joinpath(DIR, "magnetoelastic-array4.mmr"); id = "c3e9b0a4-5f2d-4c8e-b
   notes = "Synthetic example: an invented magnetoelastic strip 3 cm above the 2 x 2 array; the received " *
           "signals are a damped sinusoid at its fundamental plus noise, not a field simulation.")
 
-println("written: array4.coils.h5, saddle.coils.h5, lc-array4.mmr, magnetoelastic-array4.mmr")
+println("written: array4-coils.mmr, saddle-coils.mmr, lc-array4.mmr, magnetoelastic-array4.mmr")

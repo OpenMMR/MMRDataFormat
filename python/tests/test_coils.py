@@ -17,7 +17,7 @@ def system(parts, placements):
 
 
 def test_examples_valid():
-    files = sorted((ROOT / "examples").glob("*.coils.h5"))
+    files = sorted((ROOT / "examples").glob("*-coils.mmr"))
     assert len(files) >= 2
     for f in files:
         tree, problems = coils.read_coils(f, strict=False)
@@ -33,13 +33,13 @@ def test_bundled_schemas_are_published_schemas():
 
 
 def test_measured_value_in_one_row():
-    tree, _ = coils.read_coils(ROOT / "examples" / "saddle.coils.h5")
+    tree, _ = coils.read_coils(ROOT / "examples" / "saddle-coils.mmr")
     r = tree["placements"]["resistance_Ohm"]
     assert r[0] == 1.62 and np.isnan(r[1:]).all()
 
 
 def test_references():
-    tree, _ = coils.read_coils(ROOT / "examples" / "array4.coils.h5")
+    tree, _ = coils.read_coils(ROOT / "examples" / "array4-coils.mmr")
     tree["placements"]["part"][3] = "round"
     tree["rx"]["coils"]["channel"][3] = "rx5"
     tree["rx"]["coils"]["placement"][3] = "c99"
@@ -50,7 +50,7 @@ def test_references():
 
 
 def test_schema_violation():
-    tree, _ = coils.read_coils(ROOT / "examples" / "array4.coils.h5")
+    tree, _ = coils.read_coils(ROOT / "examples" / "array4-coils.mmr")
     tree["parts"]["square"]["type"] = "spiral"
     _, problems, _ = mdf.check_tree(coils.schema(), tree)
     assert any('"spiral" is not one of' in e for e in problems)

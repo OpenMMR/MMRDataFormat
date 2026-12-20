@@ -99,7 +99,7 @@ embed = "mmr-coils-0.1"
 def test_embedded_format_checked():
     from pathlib import Path
     from mmrdataformat import coils
-    tree, problems = coils.read_coils(Path(__file__).parents[2] / "examples" / "array4.coils.h5")
+    tree, problems = coils.read_coils(Path(__file__).parents[2] / "examples" / "array4-coils.mmr")
     assert problems == []
     used = set()
     _, errs, unknown = mdf.check_tree(EMBED, {"systems": {"a": tree}}, used=used)

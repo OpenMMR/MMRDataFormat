@@ -18,7 +18,7 @@ A measurement is described on three levels that may differ:
 What is known about the sensors is stated once, in /scene, with its source and uncertainty: poses (from a
 simulation, a robot, by hand), mode parameters (from a calibration, a datasheet, a simulation) and, in
 simulations, the motion of the modes. Which of it an algorithm may use and which serves only to judge its
-result is decided by the processing, not by the file. Raw readings of instruments (a robot's poses in its
+result is decided by the algorithm, not by the file. Raw readings of instruments (a robot's poses in its
 own frame, at its own times) are auxiliary streams (/aux); /scene holds what is derived from them in the
 setup frame on the measurement clock.
 
@@ -63,7 +63,7 @@ doc = "Identity of the measurement."
 [[node]]
 path = "/measurement/id"
 dtype = "uuid"
-doc = "Unique id; processings refer to it."
+doc = "Unique id (a UUIDv7 recommended); results refer to it."
 
 [[node]]
 path = "/measurement/start"
@@ -81,6 +81,20 @@ path = "/measurement/notes"
 dtype = "string"
 default = ""
 doc = "Free text."
+
+[[node]]
+path = "/measurement/derivedFrom"
+dtype = "uuid"
+required = false
+doc = """
+Id of the measurement this one was derived from, for samples that are not as acquired: transmit samples removed,
+downsampled, filtered, averaged. `derivation` says what was done."""
+
+[[node]]
+path = "/measurement/derivation"
+dtype = "string"
+default = ""
+doc = "How the samples were derived from those of `derivedFrom` (empty for acquired samples)."
 
 [[node]]
 path = "/measurement/system"
@@ -561,7 +575,7 @@ path = "/sequence/frameTypes/{frameType}@purpose"
 enum = ["general", "tracking", "sensing", "calibration"]
 open = true
 default = "general"
-doc = "What processing uses the frame for."
+doc = "What the frames are for."
 
 [[node]]
 path = "/sequence/frameTypes/{frameType}/segments"

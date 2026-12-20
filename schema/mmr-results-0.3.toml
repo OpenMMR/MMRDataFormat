@@ -1,12 +1,14 @@
 schema = "mmr-schema/1"
-format = "mmr-processing"
+format = "mmr-results"
 version = "0.3"
-title = "MMR processing file"
+title = "MMR results file"
 doc = """
-Processings of one measurement: what an algorithm estimated from it, with the complete configuration
-that produced the estimates. The file `<name>.processings.h5` lies next to the measurement file
-`<name>.mmr`; the measurement file is never changed after it was written. A processing names its
-measurement by id, and may build on an earlier processing (parent).
+Results of measurements: what an algorithm estimated from them, with the complete configuration that produced the
+estimates. A results file has its own id and holds any number of results; each result names its measurement by
+id and may build on an earlier result (parent). Measurement files are never changed after they were written: results
+go to files of their own. In a plain folder the results of `<name>.mmr` are conventionally in `<name>.results.mmr`;
+in a dataset store they lie in the experiment's `processed/` folder under any name. Every file of the format has the
+extension `.mmr`; its kind is the root attribute `format`.
 
 Estimates are tables with one row per (sensor, mode, frame), (sensor, frame) or (sensor, quantity,
 frame). Values an algorithm produces beyond the fixed columns go to a table `extra` of (row, name, value)
@@ -17,52 +19,57 @@ times on the measurement clock, strings variable-length UTF-8. Flags are a list 
 """
 
 [dimensions]
-NF = { doc = "frames processed", scope = "/processings/{processing}" }
+NF = { doc = "frames the result covers", scope = "/results/{result}" }
 
 [[node]]
-path = "/processings"
+path = "/id"
+dtype = "uuid"
+doc = "Id of the file (a UUIDv7 recommended); a dataset store identifies the file by it."
+
+[[node]]
+path = "/results"
 kind = "group"
-doc = "One group per processing, named by its id (UUID)."
+doc = "One group per result, named by its id (UUID)."
 
 [[node]]
-path = "/processings/{processing}"
+path = "/results/{result}"
 kind = "group"
-doc = "One run of an algorithm on (part of) the measurement."
+doc = "One run of an algorithm on (part of) a measurement."
 
 [[node]]
-path = "/processings/{processing}/measurement"
+path = "/results/{result}/measurement"
 dtype = "uuid"
 doc = "Id of the measurement (/measurement/id of the measurement file)."
 
 [[node]]
-path = "/processings/{processing}/measurementHash"
+path = "/results/{result}/measurementHash"
 dtype = "string"
 default = ""
 doc = "Hash of the measurement file, if the producer computed one."
 
 [[node]]
-path = "/processings/{processing}/parent"
+path = "/results/{result}/parent"
 dtype = "uuid"
 required = false
-doc = "Processing this one builds on (e.g. tracking on top of a frequency estimate)."
+doc = "Result this one builds on (e.g. tracking on top of a frequency estimate)."
 
 [[node]]
-path = "/processings/{processing}/created"
+path = "/results/{result}/created"
 dtype = "datetime"
-doc = "When the processing was made (UTC)."
+doc = "When the result was made (UTC)."
 
 [[node]]
-path = "/processings/{processing}/method"
+path = "/results/{result}/method"
 dtype = "string"
 doc = "Name of the method, in words or as the program calls it."
 
 [[node]]
-path = "/processings/{processing}/configuration"
+path = "/results/{result}/configuration"
 dtype = "toml"
 doc = "Complete configuration of the algorithm: enough to run it again on the same data."
 
 [[node]]
-path = "/processings/{processing}/frames"
+path = "/results/{result}/frames"
 dtype = "int64"
 shape = ["NF"]
 doc = "Frames of the measurement that were processed (index in the sequence)."
@@ -70,13 +77,13 @@ doc = "Frames of the measurement that were processed (index in the sequence)."
 # ---------------------------------------------------------------- mode estimates
 
 [[node]]
-path = "/processings/{processing}/modes"
+path = "/results/{result}/modes"
 kind = "group"
 required = false
 doc = "Estimates per (sensor, mode, frame)."
 
 [[node]]
-path = "/processings/{processing}/modes/estimates"
+path = "/results/{result}/modes/estimates"
 kind = "table"
 doc = "One row per (sensor, mode, frame)."
 [[node.column]]
@@ -118,7 +125,7 @@ default = ""
 doc = "E.g. lowSNR, notConverged, outsideBand."
 
 [[node]]
-path = "/processings/{processing}/modes/projections"
+path = "/results/{result}/modes/projections"
 kind = "table"
 required = false
 doc = """
@@ -139,7 +146,7 @@ name = "value"
 doc = "In V."
 
 [[node]]
-path = "/processings/{processing}/modes/extra"
+path = "/results/{result}/modes/extra"
 kind = "table"
 required = false
 doc = "Further values per mode estimate by name (phase psi0_rad, cost per degree of freedom …)."
@@ -155,13 +162,13 @@ name = "value"
 # ---------------------------------------------------------------- pose estimates
 
 [[node]]
-path = "/processings/{processing}/poses"
+path = "/results/{result}/poses"
 kind = "group"
 required = false
 doc = "Pose estimates per (sensor, frame)."
 
 [[node]]
-path = "/processings/{processing}/poses/estimates"
+path = "/results/{result}/poses/estimates"
 kind = "table"
 doc = "Pose of the sensor frame in the setup frame, one row per (sensor, frame)."
 [[node.column]]
@@ -192,7 +199,7 @@ dtype = "string"
 default = ""
 
 [[node]]
-path = "/processings/{processing}/poses/extra"
+path = "/results/{result}/poses/extra"
 kind = "table"
 required = false
 doc = "Further values per pose estimate by name (line amplitudes, relative residual …)."
@@ -208,7 +215,7 @@ name = "value"
 # ---------------------------------------------------------------- measurands
 
 [[node]]
-path = "/processings/{processing}/sensing"
+path = "/results/{result}/sensing"
 kind = "table"
 required = false
 doc = "Measurands derived from the modes (temperature, pressure, viscosity …), one row per (sensor, quantity, frame)."
@@ -241,28 +248,28 @@ default = ""
 # ---------------------------------------------------------------- provenance
 
 [[node]]
-path = "/processings/{processing}/provenance"
+path = "/results/{result}/provenance"
 kind = "group"
-doc = "Software that produced the processing."
+doc = "Software that produced the result."
 
 [[node]]
-path = "/processings/{processing}/provenance/software"
+path = "/results/{result}/provenance/software"
 dtype = "string"
 default = ""
 doc = "The program that wrote the file, with its version (e.g. `mytool 1.2.0`); empty if not recorded."
 
 [[node]]
-path = "/processings/{processing}/provenance/host"
+path = "/results/{result}/provenance/host"
 dtype = "string"
 default = ""
 
 [[node]]
-path = "/processings/{processing}/provenance/configHash"
+path = "/results/{result}/provenance/configHash"
 dtype = "string"
 default = ""
 
 [[node]]
-path = "/processings/{processing}/provenance/packages"
+path = "/results/{result}/provenance/packages"
 kind = "table"
 required = false
 [[node.column]]

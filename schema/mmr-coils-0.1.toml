@@ -53,6 +53,12 @@ NF = "frequencies of the feedthrough"
 # ================================================================ system
 
 [[node]]
+path = "/id"
+dtype = "uuid"
+required = false
+doc = "Id of the file (a UUIDv7 recommended); a dataset store identifies the file by it. Coil systems embedded in a measurement have none."
+
+[[node]]
 path = "/name"
 dtype = "string"
 required = false
