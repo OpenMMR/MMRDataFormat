@@ -2,7 +2,7 @@
 
 ## 7.1 Version numbers
 
-Each schema has its own version: the measurement and processing formats (0.3), the coil system (0.1), and
+Each schema has its own version: the measurement and results formats (0.3), the coil system (0.1), and
 each sensor profile (0.1). A file's root attributes `format` and `version` name its format and the exact
 version it was written with (`0.3.0`); a mounted schema (profile or coil system) is named by its own version
 in the mount point and carried in `/subschemas`. Format versions are independent of the versions of the

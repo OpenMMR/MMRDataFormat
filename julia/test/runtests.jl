@@ -63,16 +63,16 @@ end
 
 @testset "coil systems" begin
   @test coilSchema().text == read(joinpath(ROOT, "schema", "mmr-coils-0.1.toml"), String)
-  files = filter(endswith(".coils.h5"), readdir(joinpath(ROOT, "examples"); join = true))
+  files = filter(endswith("-coils.mmr"), readdir(joinpath(ROOT, "examples"); join = true))
   @test length(files) >= 2
   for f in files
     @test readCoils(f; strict = false).problems == String[]
   end
-  t = readCoils(joinpath(ROOT, "examples", "saddle.coils.h5")).tree
+  t = readCoils(joinpath(ROOT, "examples", "saddle-coils.mmr")).tree
   @test size(t["placements"]["position_m"]) == (3, 5)                 # [3, P]
   @test t["placements"]["resistance_Ohm"][1] == 1.62 && all(isnan, t["placements"]["resistance_Ohm"][2:end])
   @test t["parts"]["saddle"]["winding"]["layers"] == [5, 2]
-  bad = readCoils(joinpath(ROOT, "examples", "array4.coils.h5")).tree
+  bad = readCoils(joinpath(ROOT, "examples", "array4-coils.mmr")).tree
   bad["rx"]["coils"]["channel"][4] = "rx5"; bad["rx"]["coils"]["placement"][4] = "c99"
   p = MMRDataFormat.coilReferences(bad)
   @test any(contains("channel rx5 is not in /rx/channels"), p)
@@ -227,7 +227,7 @@ end
     dtype = "string"
     default = ""
     """)
-  coils, problems = readCoils(joinpath(@__DIR__, "..", "..", "examples", "array4.coils.h5"))
+  coils, problems = readCoils(joinpath(@__DIR__, "..", "..", "examples", "array4-coils.mmr"))
   @test isempty(problems)
   tree = Dict{String,Any}("systems" => Dict{String,Any}("a" => merge(Dict{String,Any}("@note" => "x"), coils)))
   used = Set{Tuple{String,String}}()

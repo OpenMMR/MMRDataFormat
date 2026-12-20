@@ -17,7 +17,7 @@ A measurement is described on three levels that may differ:
 What is known about the sensors is stated once, in /scene, with its source and uncertainty: poses (from a
 simulation, a robot, by hand), mode parameters (from a calibration, a datasheet, a simulation) and, in
 simulations, the motion of the modes. Which of it an algorithm may use and which serves only to judge its
-result is decided by the processing, not by the file. Raw readings of instruments (a robot's poses in its
+result is decided by the algorithm, not by the file. Raw readings of instruments (a robot's poses in its
 own frame, at its own times) are auxiliary streams (/aux); /scene holds what is derived from them in the
 setup frame on the measurement clock.
 
@@ -85,10 +85,12 @@ Identity of the measurement.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `id` | dataset | `uuid` | scalar | yes | Unique id; processings refer to it. |
+| `id` | dataset | `uuid` | scalar | yes | Unique id (a UUIDv7 recommended); results refer to it. |
 | `start` | dataset | `datetime` | scalar | yes | Start of the measurement clock (UTC, ISO 8601). |
 | `operator` | dataset | `string` | scalar | no, default empty | Who measured. |
 | `notes` | dataset | `string` | scalar | no, default empty | Free text. |
+| `derivedFrom` | dataset | `uuid` | scalar | no | Id of the measurement this one was derived from, for samples that are not as acquired: transmit samples removed, downsampled, filtered, averaged. `derivation` says what was done. |
+| `derivation` | dataset | `string` | scalar | no, default empty | How the samples were derived from those of `derivedFrom` (empty for acquired samples). |
 | `system` | dataset | `string` | scalar | no, default empty | Name of the sensing system (configuration) the measurement was taken with. |
 
 ## `/setup`
@@ -367,7 +369,7 @@ Kinds of frames, named by id.
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
 | `@order` | attribute | `int64` | scalar | no | Position in the list (from 0); without it, the order of the names. |
-| `@purpose` | attribute | one of (or other): `general`, `tracking`, `sensing`, `calibration` | scalar | no, default `"general"` | What processing uses the frame for. |
+| `@purpose` | attribute | one of (or other): `general`, `tracking`, `sensing`, `calibration` | scalar | no, default `"general"` | What the frames are for. |
 | `segments` | table |  |  | yes | Segments of the frame in time order. |
 
 ### Table `/sequence/frameTypes/{frameType}/segments`

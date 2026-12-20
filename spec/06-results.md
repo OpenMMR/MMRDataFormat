@@ -1,29 +1,31 @@
-# 6 Processings
+# 6 Results
 
-What an algorithm estimates from a measurement goes into a companion file, `<name>.processings.h5` next to
-`<name>.mmr` (format `mmr-processing` 0.3). The measurement file itself is never changed after it was
-written. A companion file holds any number of processings and grows as further algorithms are run. The
-node-by-node reference is [mmr-processing-0.3](../schema/mmr-processing-0.3.md).
+What an algorithm estimates from a measurement goes into a results file (format `mmr-results` 0.3). Measurement
+files are never changed after they were written. A results file has its own id (`/id`), holds any number of
+results, and may hold results of several measurements (each result names its measurement). Like every file of the
+format it has the extension `.mmr`; its kind is the root attribute `format`. In a plain folder the results of
+`run1.mmr` are conventionally in `run1.results.mmr`; in a dataset store (chapter 6.7) they lie in the experiment's
+`processed/` folder. The node-by-node reference is [mmr-results-0.3](../schema/mmr-results-0.3.md).
 
-## 6.1 A processing
+## 6.1 A result
 
-`/processings/{processing}` is one run of an algorithm on (part of) a measurement, named by a UUID:
+`/results/{result}` is one run of an algorithm on (part of) a measurement, named by a UUID:
 
 | Node | Content |
 |---|---|
 | `measurement` | Id of the measurement (`/measurement/id` of the measurement file) |
 | `measurementHash` | Hash of the measurement file, if the producer computed one |
-| `parent` | Processing this one builds on, if any |
+| `parent` | Result this one builds on, if any |
 | `created` | When it was made (UTC) |
 | `method` | Name of the algorithm |
 | `configuration` | Its complete configuration, free-form: enough to run it again on the same data |
-| `frames` | Frames of the measurement that were processed (indices in the sequence) |
+| `frames` | Frames of the measurement the result covers (indices in the sequence) |
 | `provenance` | Software that produced it |
 
-Processings form chains through `parent`: a frequency estimate, tracking that uses it, and sensing that uses
-the tracked poses are three processings, each naming the one before.
+Results form chains through `parent`: a frequency estimate, tracking that uses it, and sensing that uses the
+tracked poses are three results, each naming the one before.
 
-Results are tables with one row per (sensor, mode, frame), (sensor, frame) or (sensor, quantity, frame).
+Estimates are tables with one row per (sensor, mode, frame), (sensor, frame) or (sensor, quantity, frame).
 Times (`time_s`) are on the measurement clock and state the instant an estimate refers to. `flags` is a list of
 names separated by commas, empty if none (`lowSNR`, `notConverged`, `outsideBand` …).
 
@@ -58,8 +60,20 @@ while each can store its own diagnostics.
 
 ## 6.6 Comparing with what is known
 
-A processing states which knowledge it used in its configuration: whether tracking started from the known pose
+A result states which knowledge it used in its configuration: whether tracking started from the known pose
 in `/scene`, whether sensing assumed the calibrated frequency. An evaluation compares the estimates with what
 `/scene` knows: estimated poses with the known pose, estimated frequencies with parameters of source
 `simulation` or `calibration`. Neither file prescribes which knowledge is fair to use; that is part of the
 benchmark an evaluation defines.
+
+## 6.7 Derived measurements and dataset stores
+
+Samples that are not as acquired (transmit samples removed, downsampled, filtered, averaged) are a measurement of
+their own, with a new id: `/measurement/derivedFrom` names the measurement they come from and
+`/measurement/derivation` says what was done. Results are not measurements and go to results files.
+
+A dataset store keeps files in a tree of store, projects, studies and experiments (one recording each), with the
+acquired files of an experiment in `raw/` and everything derived from them (derived measurements, results) in
+`processed/`. Files are identified by the id inside them (`/measurement/id`, `/id`), not by their names, so
+they can be named freely (e.g. by the time they were written) and copied out of the store without losing their
+identity. The format does not depend on a store: every file is complete on its own.

@@ -78,7 +78,7 @@ text(ax, 6.85, 5.55, "once", fontsize=9.5)
 px, py, pw, ph = 12.75, 0.5, 3.15, 3.9
 document(px, py, pw, ph, fold=0.45, fc=GREY + "14", ec=GREY)
 text(ax, px + 0.25, py + ph - 0.45, "run1.", ha="left", fontsize=10, color=GREY, fontweight="bold")
-text(ax, px + 0.25, py + ph - 0.9, "processings.h5", ha="left", fontsize=9.5, color=GREY, fontweight="bold")
+text(ax, px + 0.25, py + ph - 0.9, "results.mmr", ha="left", fontsize=9.5, color=GREY, fontweight="bold")
 text(ax, px + pw / 2, py + 1.95, "tracking", fontsize=10)
 curve((px + pw / 2, py + 1.65), (px + pw / 2, py + 1.05), 0.0, INK, lw=1.3)
 text(ax, px + pw / 2, py + 0.7, "sensing", fontsize=10)

@@ -15,20 +15,21 @@ frame was taken, and what is known about the sensors.
 
 ![A measurement and what the file keeps of it. The coils excite the sensor, which rings down; the
 measurement file holds the setup, the sensors, the plan, the commands and the received samples, and results
-of algorithms go to a companion file.](figures/overview.svg)
+of algorithms go to a results file.](figures/overview.svg)
 
 ## 1.1 File types
 
 | File type | Format | Extension | Content |
 |---|---|---|---|
 | Measurement | `mmr-measurement` | `.mmr` | One measurement: setup, sensors, plan, commanded transmission, received data, timing |
-| Processings | `mmr-processing` | `.processings.h5` | Results of algorithms run on one measurement, with their configuration |
-| Coil system | `mmr-coils` | `.coils.h5` | Coils, their placement, channels and responses; also embedded in every measurement |
+| Results | `mmr-results` | `.mmr` | What algorithms estimated from measurements, with their configuration |
+| Coil system | `mmr-coils` | `.mmr` | Coils, their placement, channels and responses; also embedded in every measurement |
 
-A measurement is written once and never changed. Results of processing go to a companion file next to it
-(`run1.mmr` and `run1.processings.h5`), which names the measurement by its id and can grow as further
-algorithms are run. A processing may build on an earlier one (tracking first, then sensing with the tracked
-poses).
+Every file has the extension `.mmr`; what kind it is says its root attribute `format`. A measurement is written
+once and never changed. Results go to a file of their own (in a plain folder `run1.results.mmr` next to
+`run1.mmr`), which names the measurement by its id and can grow as further algorithms are run. A result may build
+on an earlier one (tracking first, then sensing with the tracked poses). Each file has an id of its own, by which
+dataset stores and catalogues find it.
 
 The coil system has a file type of its own because a setup is described once and used by many
 measurements, simulations and programs. A measurement embeds the coil system it was taken with

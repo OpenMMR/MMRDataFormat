@@ -24,9 +24,11 @@ coils send a 113 Hz tone for 10 ms and then receive for 40 ms. The node-by-node 
 
 ## 3.1 `/measurement`: identity
 
-`id` is a UUID that processings use to refer to the measurement. `start` is the start of the measurement
+`id` is a UUID (a UUIDv7 recommended) that results use to refer to the measurement. `start` is the start of the measurement
 clock in UTC; every time in the file counts from it. `operator`, `notes` and `system` (the name of the
-configuration the measurement was taken with) are free text and may be empty.
+configuration the measurement was taken with) are free text and may be empty. A measurement whose samples
+were derived from another one (transmit samples removed, downsampled, filtered) names it in `derivedFrom` and says
+what was done in `derivation` (chapter 6.7).
 
 ## 3.2 `/setup`: the hardware
 
@@ -84,7 +86,7 @@ The example has one sensor `mmr` with profile `mmr`: one mode `torsion` (unit ra
 detail.
 
 What `/scene` holds is the knowledge about the sensors, not an instruction to an algorithm. Whether a tracking
-algorithm may use the known pose, or only be judged against it, is for the processing to decide and record.
+algorithm may use the known pose, or only be judged against it, is for the algorithm to decide and record in its result.
 
 ## 3.4 `/sequence`: the plan
 

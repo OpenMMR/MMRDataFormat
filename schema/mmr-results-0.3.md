@@ -1,11 +1,13 @@
-# MMR processing file, version 0.3.0
+# MMR results file, version 0.3.0
 
-Format `mmr-processing`, version 0.3.0, schema language `mmr-schema/1`. Generated from the schema; do not edit.
+Format `mmr-results`, version 0.3.0, schema language `mmr-schema/1`. Generated from the schema; do not edit.
 
-Processings of one measurement: what an algorithm estimated from it, with the complete configuration
-that produced the estimates. The file `<name>.processings.h5` lies next to the measurement file
-`<name>.mmr`; the measurement file is never changed after it was written. A processing names its
-measurement by id, and may build on an earlier processing (parent).
+Results of measurements: what an algorithm estimated from them, with the complete configuration that produced the
+estimates. A results file has its own id and holds any number of results; each result names its measurement by
+id and may build on an earlier result (parent). Measurement files are never changed after they were written: results
+go to files of their own. In a plain folder the results of `<name>.mmr` are conventionally in `<name>.results.mmr`;
+in a dataset store they lie in the experiment's `processed/` folder under any name. Every file of the format has the
+extension `.mmr`; its kind is the root attribute `format`.
 
 Estimates are tables with one row per (sensor, mode, frame), (sensor, frame) or (sensor, quantity,
 frame). Values an algorithm produces beyond the fixed columns go to a table `extra` of (row, name, value)
@@ -18,41 +20,42 @@ times on the measurement clock, strings variable-length UTF-8. Flags are a list 
 
 | Name | Meaning | Bound within |
 |---|---|---|
-| `NF` | frames processed | `/processings/{processing}` |
+| `NF` | frames the result covers | `/results/{result}` |
 
 ## `/`
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `processings` | group |  |  | yes | One group per processing, named by its id (UUID). |
+| `id` | dataset | `uuid` | scalar | yes | Id of the file (a UUIDv7 recommended); a dataset store identifies the file by it. |
+| `results` | group |  |  | yes | One group per result, named by its id (UUID). |
 
-## `/processings`
+## `/results`
 
-One group per processing, named by its id (UUID).
+One group per result, named by its id (UUID).
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `{processing}` | group |  |  | yes | One run of an algorithm on (part of) the measurement. |
+| `{result}` | group |  |  | yes | One run of an algorithm on (part of) a measurement. |
 
-## `/processings/{processing}`
+## `/results/{result}`
 
-One run of an algorithm on (part of) the measurement.
+One run of an algorithm on (part of) a measurement.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
 | `measurement` | dataset | `uuid` | scalar | yes | Id of the measurement (/measurement/id of the measurement file). |
 | `measurementHash` | dataset | `string` | scalar | no, default empty | Hash of the measurement file, if the producer computed one. |
-| `parent` | dataset | `uuid` | scalar | no | Processing this one builds on (e.g. tracking on top of a frequency estimate). |
-| `created` | dataset | `datetime` | scalar | yes | When the processing was made (UTC). |
+| `parent` | dataset | `uuid` | scalar | no | Result this one builds on (e.g. tracking on top of a frequency estimate). |
+| `created` | dataset | `datetime` | scalar | yes | When the result was made (UTC). |
 | `method` | dataset | `string` | scalar | yes | Name of the method, in words or as the program calls it. |
 | `configuration` | dataset | `toml` | scalar | yes | Complete configuration of the algorithm: enough to run it again on the same data. |
 | `frames` | dataset | `int64` | [NF] | yes | Frames of the measurement that were processed (index in the sequence). |
 | `modes` | group |  |  | no | Estimates per (sensor, mode, frame). |
 | `poses` | group |  |  | no | Pose estimates per (sensor, frame). |
 | `sensing` | table |  |  | no | Measurands derived from the modes (temperature, pressure, viscosity …), one row per (sensor, quantity, frame). |
-| `provenance` | group |  |  | yes | Software that produced the processing. |
+| `provenance` | group |  |  | yes | Software that produced the result. |
 
-### Table `/processings/{processing}/sensing`
+### Table `/results/{result}/sensing`
 
 One dataset per column, all with the same number of rows R (the last dimension).
 
@@ -67,7 +70,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 | `uncertainty` | `float64` | [R] | no, default NaN | Standard uncertainty; NaN if not estimated. |
 | `flags` | `string` | [R] | no, default empty |  |
 
-## `/processings/{processing}/modes`
+## `/results/{result}/modes`
 
 Estimates per (sensor, mode, frame).
 
@@ -79,7 +82,7 @@ Estimates per (sensor, mode, frame).
 | `projections` | table |  |  | no | Amplitude of each component of the signal basis (e.g. v and u for torsion) in each RX channel, per mode estimate: the per-channel signature tracking uses. |
 | `extra` | table |  |  | no | Further values per mode estimate by name (phase psi0_rad, cost per degree of freedom …). |
 
-### Table `/processings/{processing}/modes/estimates`
+### Table `/results/{result}/modes/estimates`
 
 One dataset per column, all with the same number of rows R (the last dimension).
 
@@ -96,7 +99,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 | `cov` | `float64` | [3, 3, R] | no, default NaN (all entries) | Covariance of (fNat_Hz, lambda_per_s, amplitude); NaN if not estimated. |
 | `flags` | `string` | [R] | no, default empty | E.g. lowSNR, notConverged, outsideBand. |
 
-### Table `/processings/{processing}/modes/projections`
+### Table `/results/{result}/modes/projections`
 
 One dataset per column, all with the same number of rows R (the last dimension).
 
@@ -107,7 +110,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 | `basis` | `string` | [R] | yes |  |
 | `value` | `float64` | [R] | yes | In V. |
 
-### Table `/processings/{processing}/modes/extra`
+### Table `/results/{result}/modes/extra`
 
 One dataset per column, all with the same number of rows R (the last dimension).
 
@@ -117,7 +120,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 | `name` | `string` | [R] | yes |  |
 | `value` | `float64` | [R] | yes |  |
 
-## `/processings/{processing}/poses`
+## `/results/{result}/poses`
 
 Pose estimates per (sensor, frame).
 
@@ -128,7 +131,7 @@ Pose estimates per (sensor, frame).
 | `estimates` | table |  |  | yes | Pose of the sensor frame in the setup frame, one row per (sensor, frame). |
 | `extra` | table |  |  | no | Further values per pose estimate by name (line amplitudes, relative residual …). |
 
-### Table `/processings/{processing}/poses/estimates`
+### Table `/results/{result}/poses/estimates`
 
 One dataset per column, all with the same number of rows R (the last dimension).
 
@@ -143,7 +146,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 | `cov` | `float64` | [6, 6, R] | no | Covariance of position (m) and rotation vector (rad) in the tangent space; absent if not estimated. |
 | `flags` | `string` | [R] | no, default empty |  |
 
-### Table `/processings/{processing}/poses/extra`
+### Table `/results/{result}/poses/extra`
 
 One dataset per column, all with the same number of rows R (the last dimension).
 
@@ -153,9 +156,9 @@ One dataset per column, all with the same number of rows R (the last dimension).
 | `name` | `string` | [R] | yes |  |
 | `value` | `float64` | [R] | yes |  |
 
-## `/processings/{processing}/provenance`
+## `/results/{result}/provenance`
 
-Software that produced the processing.
+Software that produced the result.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
@@ -164,7 +167,7 @@ Software that produced the processing.
 | `configHash` | dataset | `string` | scalar | no, default empty |  |
 | `packages` | table |  |  | no |  |
 
-### Table `/processings/{processing}/provenance/packages`
+### Table `/results/{result}/provenance/packages`
 
 One dataset per column, all with the same number of rows R (the last dimension).
 

@@ -56,6 +56,7 @@ may compute fields in any other way that agrees with this expansion.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
+| `id` | dataset | `uuid` | scalar | no | Id of the file (a UUIDv7 recommended); a dataset store identifies the file by it. Coil systems embedded in a measurement have none. |
 | `name` | dataset | `string` | scalar | no, default empty | Name of the coil system. |
 | `frame` | dataset | `string` | scalar | no, default empty | Where the origin and the axes of the global frame are, e.g. "centre of the array plane, z towards the sample". |
 | `hints` | dataset | `toml` | scalar | no | Non-normative hints for programs about the whole system (e.g. settings of the program that wrote it). |
