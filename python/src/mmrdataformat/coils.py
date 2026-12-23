@@ -81,7 +81,7 @@ def coil_loops(part, ppr=64):
                 loops.append(("circle", (o["diameter_m"] - 2*d, z), share))
                 continue
             a, b = o["size_m"][0] - 2*d, o["size_m"][1] - 2*d
-            p2 = _rect(a, b, max(o["cornerRadius_m"] - d, 0.0), ppr)
+            p2 = _rect(a, b, _cornerRadius(o, d, w["width_m"]), ppr)
             if bend:
                 p2 = _densify(p2, abs(bend) / ppr)
                 y = p2[:, 1]
@@ -90,6 +90,15 @@ def coil_loops(part, ppr=64):
                 p3 = np.column_stack([p2, np.full(len(p2), z)])
             loops.append(("polyline", p3, share))
     return loops
+
+
+def _cornerRadius(o, d, width):
+    """Corner radius of the layer at depth d: linear to innerCornerRadius_m when given, else shrinking with the outline."""
+    r0 = float(o.get("cornerRadius_m", 0.0))
+    ri = float(o.get("innerCornerRadius_m", float("nan")))
+    if np.isnan(ri) or width <= 0:
+        return max(r0 - d, 0.0)
+    return r0 + (ri - r0) * min(d / width, 1.0)
 
 
 def _rotation(axis, x):

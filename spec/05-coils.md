@@ -37,6 +37,9 @@ Every part is given in its own frame. A **coil** is the usual case:
 
 - `outline` is the outer contour of the winding pack in the part's x-y plane: a circle (`diameter_m`) or a
   rectangle (`size_m` = [a, b], a along x, b along y, with an optional `cornerRadius_m`; b/2 gives a racetrack).
+  The corner radius of a layer shrinks with the outline, not below 0; hand-wound coils often have rounder inner
+  corners than that, and an optional `innerCornerRadius_m` gives the radius at the inner edge of the pack, with
+  the layers' radii linear in between.
 - `winding` is the pack: `turns`, its radial `width_m` inwards from the outline, its `height_m` along z
   (centred on z = 0), and `layers` = [n_radial, n_axial]. The turns are spread evenly over the layers. Layer
   (i, j), counted from 1, is the outline shrunk by (i − ½)·width/n_radial, at height

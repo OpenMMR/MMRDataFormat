@@ -27,11 +27,12 @@ Conventions:
   outside the frequency range; given at a single frequency, it is the same at all frequencies.
 
 Coil parts. A coil is an outline in the part's x-y plane with a winding pack around it:
-- outline: a circle (diameter_m) or a rectangle (size_m = [a, b], a along x, b along y, cornerRadius_m); these
-  are the outer dimensions of the winding pack;
+- outline: a circle (diameter_m) or a rectangle (size_m = [a, b], a along x, b along y, cornerRadius_m,
+  innerCornerRadius_m); these are the outer dimensions of the winding pack;
 - winding: width_m (radial, inwards from the outline), height_m (along z, centred on z = 0), layers =
   [n_radial, n_axial] and turns. Layer (i, j), counted from 1, is the outline shrunk by (i − 1/2)·width_m/n_radial
-  (the corner radius shrinks by the same amount, not below 0) at z = (j − 1/2)·height_m/n_axial − height_m/2, and
+  (the corner radius shrinks by the same amount, not below 0; with innerCornerRadius_m it goes linearly from
+  cornerRadius_m at the outline to innerCornerRadius_m at depth width_m) at z = (j − 1/2)·height_m/n_axial − height_m/2, and
   carries turns/(n_radial·n_axial) ampere-turns per ampere. A flat spiral is height_m = 0, layers = [turns, 1];
 - bendRadius_m (rectangles only): side b is bent onto a cylinder parallel to x with radius |bendRadius_m| whose
   axis lies at z = −bendRadius_m; b is the arc length. A point (x, y, z) of the flat layer goes to
@@ -136,6 +137,7 @@ coil: the outer outline of the winding pack in the part's x-y plane.
 | `diameter_m` | dataset | `float64` | scalar | no, default NaN | circle: outer diameter. |
 | `size_m` | dataset | `float64` | [2] | no, default NaN (all entries) | rectangle: outer side lengths a (along x) and b (along y). |
 | `cornerRadius_m` | dataset | `float64` | scalar | no, default `0.0` | rectangle: outer corner radius; b/2 gives a racetrack. |
+| `innerCornerRadius_m` | dataset | `float64` | scalar | no, default NaN | rectangle: corner radius at the inner edge of the winding pack (depth width_m); the radius of a layer goes linearly from cornerRadius_m to it. NaN: the corner radius shrinks with the outline. |
 
 ## `/parts/{part}/winding`
 

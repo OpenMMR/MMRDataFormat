@@ -2,6 +2,11 @@
 
 Format versions of the MMR Data Format. Package versions of the readers are independent.
 
+## Coils 0.1 (draft): inner corner radius
+
+- `/parts/{part}/outline/innerCornerRadius_m` (optional): corner radius at the inner edge of a rectangular winding
+  pack; the layers' radii go linearly from `cornerRadius_m` to it. Without it the radius shrinks with the outline.
+
 ## Results 0.3 (draft): results, one extension, file ids
 
 - Results instead of processings: the format `mmr-results` (was `mmr-processing`), with `/results/{result}`
