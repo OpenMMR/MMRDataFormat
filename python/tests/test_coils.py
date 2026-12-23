@@ -92,3 +92,22 @@ def test_analytic_fields():
     B = coils.field(t, [[0.1, 0.2, 0.3]])
     assert np.allclose(B[0, 0], [1e-3, 0, 0])                 # part z is global x
     assert np.allclose(B[1, 0], G @ [0.1, 0.2, 0.2])
+
+
+def test_inner_corner_radius_against_reference():
+    # Reference values from MagneticFieldConfigurator.jl (analytic wire segments): a flat 0.1 m square spiral of
+    # 40 turns in 40 layers over a 0.02 m band, corner radius 0.017 m outside and 0.006 m inside
+    part = {"type": "coil",
+            "outline": {"shape": "rectangle", "size_m": [0.1, 0.1], "cornerRadius_m": 0.017, "innerCornerRadius_m": 0.006},
+            "winding": {"turns": 40.0, "width_m": 0.02, "height_m": 0.0, "layers": [40, 1]}}
+    t = system({"c": part}, [dict(name="c", part="c", position_m=[0, 0, 0], axis=[0, 0, 1.0], x=[1.0, 0, 0])])
+    pts = [[0.0, 0, 0.01], [0.03, -0.02, 0.02], [0.045, 0.045, 0.005], [-0.06, 0.01, 0.04]]
+    ref = [[0.0, 0.0, 0.0005339162937304874],
+           [0.00023387988182981863, -0.00011173271330622614, 0.00032775411559717797],
+           [0.0002604145951596737, 0.0002604145951596737, -0.00021027248105596677],
+           [-9.353780638509032e-5, 1.228540640776283e-5, 2.570572408750635e-5]]
+    B = coils.field(t, pts, ppr=1024)[0]
+    assert np.abs(B - ref).max() < 1e-5 * np.abs(ref).max()
+    plain = coils.field(system({"c": {**part, "outline": {k: v for k, v in part["outline"].items() if k != "innerCornerRadius_m"}}},
+                               [dict(name="c", part="c", position_m=[0, 0, 0], axis=[0, 0, 1.0], x=[1.0, 0, 0])]), pts, ppr=1024)[0]
+    assert abs(plain[0, 2] - B[0, 2]) > 1e-3 * abs(B[0, 2])   # the inner radius matters
