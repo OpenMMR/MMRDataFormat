@@ -2,18 +2,18 @@
 
 ## 7.1 Version numbers
 
-Each schema has its own version: the measurement and results formats (0.3), the field system (0.1), and
+Each schema has its own version: the measurement and results formats (0.2), the field system (0.1), and
 each sensor profile (0.1). A file's root attributes `format` and `version` name its format and the exact
-version it was written with (`0.3.0`); a mounted schema (profile or field system) is named by its own version
+version it was written with (`0.2.0`); a mounted schema (profile or field system) is named by its own version
 in the mount point and carried in `/subschemas`. Format versions are independent of the versions of the
 programs that read or write them.
 
-A schema of version 0.3 reads every file of version 0.3.x. The rules:
+A schema of version 0.2 reads every file of version 0.2.x. The rules:
 
-- **Patch versions** (0.3.x) only add optional nodes or table columns, each marked with the version that
+- **Patch versions** (0.2.x) only add optional nodes or table columns, each marked with the version that
   added it and a default, and values of open enumerations. An older reader keeps the new nodes as unknown and
   still reads the file; a newer reader fills in defaults for nodes an older file lacks.
-- **Minor versions before 1.0** (0.4) may rename and restructure. Readers migrate older files.
+- **Minor versions before 1.0** (0.3) may rename and restructure. Readers migrate older files.
 - **From 1.0 on**, minor versions are additive and major versions breaking.
 
 ## 7.2 Published data
@@ -24,8 +24,8 @@ and checked even when the specification has moved on.
 
 ## 7.3 Earlier formats
 
-Files written by earlier acquisition software are called 0.1 and 0.2. They are not described by a schema and
-are not part of this specification; data sets are published in 0.3.
+Files written by earlier acquisition software are called 0.1. They are not described by a schema and are not
+part of this specification; data sets are published in 0.2.
 
 ## 7.4 Validation
 

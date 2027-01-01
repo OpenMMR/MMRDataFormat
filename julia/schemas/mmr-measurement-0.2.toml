@@ -1,6 +1,6 @@
 schema = "mmr-schema/1"
 format = "mmr-measurement"
-version = "0.3"
+version = "0.2"
 title = "MMR measurement file"
 doc = """
 One measurement with magneto-mechanical resonators (MMRs) and related wireless magnetic sensors: the setup, the sensors and their placement,

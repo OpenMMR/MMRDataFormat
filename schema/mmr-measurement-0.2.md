@@ -1,6 +1,6 @@
-# MMR measurement file, version 0.3.0
+# MMR measurement file, version 0.2.0
 
-Format `mmr-measurement`, version 0.3.0, schema language `mmr-schema/1`. Generated from the schema; do not edit.
+Format `mmr-measurement`, version 0.2.0, schema language `mmr-schema/1`. Generated from the schema; do not edit.
 
 One measurement with magneto-mechanical resonators (MMRs) and related wireless magnetic sensors: the setup, the sensors and their placement,
 the planned sequence, what the transmitter was commanded to send, what was measured (receive data and

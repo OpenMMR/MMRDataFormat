@@ -121,7 +121,7 @@ end
       -> (format, version, schema, tree, unknown, problems)
 
 Read a file and check it against `schema`. The file's format must be the schema's and its version must have
-the same major and minor number (0.3.x for a schema 0.3.y). Values are decoded and missing optional nodes get
+the same major and minor number (0.2.x for a schema 0.2.y). Values are decoded and missing optional nodes get
 their default; the content of mount points (profiles, embedded formats) is checked against the schemas the
 file carries in `/subschemas` (or those bundled with this package). With `strict`, problems throw an `ArgumentError`.
 """

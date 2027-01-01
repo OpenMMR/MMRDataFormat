@@ -124,7 +124,7 @@ function nodeSpec(n::AbstractDict, version, dims; column = false)
                   pathPattern(path), dtypes, rows, profile, embed)
 end
 
-"First version of the minor series of `v` (0.3.0 for 0.3.2): readers of the series read all of its files."
+"First version of the minor series of `v` (0.2.0 for 0.2.2): readers of the series read all of its files."
 seriesStart(v::VersionNumber) = VersionNumber(v.major, v.minor)
 
 # "/rx/{frameType}/data" → ^/rx/([^/@]+)/data$

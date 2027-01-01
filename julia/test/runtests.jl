@@ -2,7 +2,7 @@ using MMRDataFormat, HDF5, Test, Dates, UUIDs, TOML
 
 const ROOT = dirname(dirname(@__DIR__))
 const EXAMPLE = joinpath(ROOT, "examples", "torsion-array4.mmr")
-const SCHEMA = joinpath(ROOT, "schema", "mmr-measurement-0.3.toml")
+const SCHEMA = joinpath(ROOT, "schema", "mmr-measurement-0.2.toml")
 
 # A copy of the example, changed by `f(file)`.
 function broken(f)
@@ -24,7 +24,7 @@ end
     @test validate(EXAMPLE; schema = loadSchema(SCHEMA)) == String[]
     @test embeddedSchema(EXAMPLE).text == read(SCHEMA, String)
     r = readFile(EXAMPLE)
-    @test r.format == "mmr-measurement" && (r.version.major, r.version.minor) == (0, 3)
+    @test r.format == "mmr-measurement" && (r.version.major, r.version.minor) == (0, 2)
     @test getpath(r.tree, "/measurement/id") isa UUID
     @test getpath(r.tree, "/measurement/start") isa DateTime
     @test getpath(r.tree, "/setup/@id") == "array4"

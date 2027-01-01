@@ -9,7 +9,7 @@ reading, writing, validating and documenting files; every file embeds the text o
 ```toml
 schema = "mmr-schema/1"          # the language
 format = "mmr-measurement"       # the file type
-version = "0.3"                  # format version (0.3 = 0.3.0)
+version = "0.2"                  # format version (0.2 = 0.2.0)
 title = "MMR measurement file"
 doc = """…"""                    # purpose and conventions of the format
 ```
@@ -89,7 +89,7 @@ formats) as `/subschemas/<format>-<version>` (next to `/schema`), so it stays se
 ## Rules a valid file follows
 
 1. The root attributes `format` and `version` name the schema's format and a version of the same major and minor
-   number (a 0.3 schema reads 0.3.x files).
+   number (a 0.2 schema reads 0.2.x files).
 2. Every required node is present for every instance of its parent (nodes added after the file's version are
    not required).
 3. Values have the element type of their node; strings of a closed enumeration are among its values.
@@ -102,9 +102,9 @@ formats) as `/subschemas/<format>-<version>` (next to `/schema`), so it stays se
 
 ## Versions
 
-- 0.3.x (patch) adds only optional nodes or columns, each with `since` and a default, and values of open
+- 0.2.x (patch) adds only optional nodes or columns, each with `since` and a default, and values of open
   enumerations.
-- A new minor version before 1.0 (0.4) may rename and restructure; readers migrate older files.
+- A new minor version before 1.0 (0.3) may rename and restructure; readers migrate older files.
 - From 1.0 on, minor versions are additive and major versions breaking.
 
 ## Readable form

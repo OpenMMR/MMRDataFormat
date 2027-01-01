@@ -1,6 +1,6 @@
 # 3 The measurement file
 
-A measurement file (`.mmr`, format `mmr-measurement` 0.3) has these top-level groups:
+A measurement file (`.mmr`, format `mmr-measurement` 0.2) has these top-level groups:
 
 | Group | Content | Level |
 |---|---|---|
@@ -20,7 +20,7 @@ Besides these, the root holds `@format`, `@version`, `/schema` and, where schema
 This chapter walks through them using the example `examples/torsion-array4.mmr`: a simulated 2 × 2 array of
 square coils that both transmit and receive, one torsional MMR 3 cm above it, and 19 frames in which all four
 coils send a 113 Hz tone for 10 ms and then receive for 40 ms. The node-by-node reference is
-[mmr-measurement-0.3](../schema/mmr-measurement-0.3.md).
+[mmr-measurement-0.2](../schema/mmr-measurement-0.2.md).
 
 ## 3.1 `/measurement`: identity
 

@@ -1,6 +1,6 @@
-# MMR results file, version 0.3.0
+# MMR results file, version 0.2.0
 
-Format `mmr-results`, version 0.3.0, schema language `mmr-schema/1`. Generated from the schema; do not edit.
+Format `mmr-results`, version 0.2.0, schema language `mmr-schema/1`. Generated from the schema; do not edit.
 
 Results of measurements: what an algorithm estimated from them, with the complete configuration that produced the
 estimates. A results file has its own id and holds any number of results; each result names its measurement by

@@ -20,7 +20,7 @@ include("schemadoc.jl")
 """
     schemaPath(format, version) -> String
 
-Path of a schema bundled with this package, e.g. `schemaPath("mmr-measurement", "0.3")`; the same files as in
+Path of a schema bundled with this package, e.g. `schemaPath("mmr-measurement", "0.2")`; the same files as in
 `schema/` of the MMRDataFormat repository.
 """
 schemaPath(format::AbstractString, version) = joinpath(@__DIR__, "..", "schemas", "$format-$version.toml")

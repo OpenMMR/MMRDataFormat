@@ -207,7 +207,7 @@ function synthetic(path; id, sensor, design, modes, extra, fTx, notes, seed,
                           "notes" => notes, "system" => ""),
     "setup" => setup, "scene" => scene, "sequence" => sequence, "tx" => tx, "rx" => rx,
     "provenance" => dict("host" => "example", "software" => "", "setup" => "", "configHash" => ""))
-  writeSchemaFile(path, loadSchema(schemaPath("mmr-measurement", "0.3")), tree)
+  writeSchemaFile(path, loadSchema(schemaPath("mmr-measurement", "0.2")), tree)
 end
 
 # LCQ: the circuit (L = 1 mH, C = 23.6 nF, R = 2 Ω) and the quartz (its Butterworth-Van Dyke values)

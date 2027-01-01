@@ -3,7 +3,7 @@
 Format `mmr-fieldsystem`, version 0.1.0, schema language `mmr-schema/1`. Generated from the schema; do not edit.
 
 Everything in a setup that generates or measures magnetic fields (coils, magnets and magnetometers), how it is
-wired into transmit and receive channels, and what is known about its electrical behaviour. Measurement files (mmr-measurement 0.3) embed one field system
+wired into transmit and receive channels, and what is known about its electrical behaviour. Measurement files (mmr-measurement 0.2) embed one field system
 per receive mode under /setup/fieldSystems/{receiveMode}.
 
 The description has four parts:

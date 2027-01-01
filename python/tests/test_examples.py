@@ -11,7 +11,7 @@ import mmrdataformat as mdf
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "examples" / "torsion-array4.mmr"
-SCHEMA = ROOT / "schema" / "mmr-measurement-0.3.toml"
+SCHEMA = ROOT / "schema" / "mmr-measurement-0.2.toml"
 
 
 def test_example_valid():
@@ -25,7 +25,7 @@ def test_embedded_schema_is_published_schema():
 
 def test_decoded_values():
     f = mdf.read(EXAMPLE)
-    assert f.format == "mmr-measurement" and f.version[:2] == (0, 3)
+    assert f.format == "mmr-measurement" and f.version[:2] == (0, 2)
     assert isinstance(mdf.get(f.tree, "/measurement/id"), uuid.UUID)
     assert isinstance(mdf.get(f.tree, "/measurement/start"), datetime)
     assert mdf.get(f.tree, "/setup/@id") == "array4"

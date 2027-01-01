@@ -9,7 +9,7 @@ for f in spec/[0-9][0-9]-*.md; do cat "$f"; echo; done |
   sed -E 's#(\]\(figures/[a-z0-9-]+\.svg\))#\1{width=100%}#' |
 pandoc -f markdown -o build/mmr-data-format-spec.pdf \
   --pdf-engine=lualatex --toc --resource-path=spec -V header-includes="\\usepackage{float}\\floatplacement{figure}{H}" \
-  -M title="MMR Data Format" -M subtitle="Specification, format version 0.3 (draft)" -M date="$(date +%F)" \
+  -M title="MMR Data Format" -M subtitle="Specification, format version 0.2 (draft)" -M date="$(date +%F)" \
   -V papersize=a4 -V fontsize=10pt -V geometry="margin=2.2cm" -V colorlinks=true -V lang=en-GB \
   -V mainfont="TeX Gyre Pagella" -V monofont="DejaVu Sans Mono" -V monofontoptions="Scale=0.85"
 echo "build/mmr-data-format-spec.pdf"

@@ -2,6 +2,11 @@
 
 Format versions of the MMR Data Format. Package versions of the readers are independent.
 
+## Measurement and results 0.2 (draft): version number
+
+The draft is numbered 0.2, directly after the format of earlier software (0.1); its content is the same. Files with
+the version 0.3.0, written while the draft had that number, have to be converted.
+
 ## Field system 0.1 (draft): new name, magnetometers
 
 - The format `mmr-coils` is now `mmr-fieldsystem`: everything in a setup that generates or measures magnetic fields. The
@@ -17,7 +22,7 @@ Format versions of the MMR Data Format. Package versions of the readers are inde
 - `/parts/{part}/outline/innerCornerRadius_m` (optional): corner radius at the inner edge of a rectangular winding
   pack; the layers' radii go linearly from `cornerRadius_m` to it. Without it the radius shrinks with the outline.
 
-## Results 0.3 (draft): results, one extension, file ids
+## Results 0.2 (draft): results, one extension, file ids
 
 - Results instead of processings: the format `mmr-results` (was `mmr-processing`), with `/results/{result}`
   (was `/processings/{processing}`) and a file id `/id`. A results file may hold results of several measurements.
@@ -28,7 +33,7 @@ Format versions of the MMR Data Format. Package versions of the readers are inde
   acquired.
 - Dataset stores (chapter 6.7): files are identified by the ids inside them, not by their names.
 
-## Measurement 0.3 (draft): what a source does not state
+## Measurement 0.2 (draft): what a source does not state
 
 For data converted from sources that do not describe everything: `/rx/dataScale_V` may be NaN (values
 proportional to the voltage, scale unknown), `start_s` of `/rx/frames` may be NaN (start not recorded), and the
@@ -40,7 +45,7 @@ All file types are HDF5; coil systems are no longer stored as TOML (`.coils.h5` 
 the sensor design examples are measurements (`lc-array4.mmr`, `magnetoelastic-array4.mmr`). Free-form nodes of
 type toml (TOML text inside a file) stay.
 
-## Measurement 0.3 (draft): all indices from 0
+## Measurement 0.2 (draft): all indices from 0
 
 `source` of `/setup/txChannels` and `/setup/staticChannels` (the row of `/tx/channels` in the field system)
 counts from 0 like every other index in the file, and so does `daqChannel` of `/setup/daq/channelMap`; both
@@ -52,7 +57,7 @@ counted from 1 before.
 ferrite core) placed in the sensor frame; nominal inductance, capacitance and loss resistance; optional further
 elements (quartz, piezo) as Butterworth–Van Dyke equivalent circuits in series or parallel. `magnetoelastic`:
 magnetostrictive strips (size, pose, material, optional coating), bias magnets or an external bias field, mode
-shapes as (strip, longitudinal harmonic, scale). Measurement 0.3: mode type `longitudinal` added to the open list.
+shapes as (strip, longitudinal harmonic, scale). Measurement 0.2: mode type `longitudinal` added to the open list.
 
 ## Coil system 0.1 (draft)
 
@@ -62,7 +67,7 @@ Transmit and receive responses state their kind: constant, measured or (transmit
 amplifier driving the channel's resistance and inductance. The transmit response is the only drive calibration
 (no separate `drive_VperA`).
 
-## Measurement and processing 0.3 (draft)
+## Measurement and processing 0.2 (draft)
 
 Sensors have a common core (modes with type, unit and nominal frequency; parameters; damping law; reference
 pose; simulated motion) and a design defined by a sensor profile: `/scene/sensors/{sensor}/design` is a

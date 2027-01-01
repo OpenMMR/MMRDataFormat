@@ -440,7 +440,7 @@ def _walk_table(schema, spec, v, path, errs, dims, dec):
 
 
 def bundled_schema(format, version):
-    """A schema bundled with this package, e.g. bundled_schema("mmr-measurement", "0.3"); the same files as in
+    """A schema bundled with this package, e.g. bundled_schema("mmr-measurement", "0.2"); the same files as in
     schema/ of the MMRDataFormat repository."""
     from importlib import resources
     text = resources.files("mmrdataformat").joinpath("schemas", f"{format}-{version}.toml").read_text(encoding="utf-8")

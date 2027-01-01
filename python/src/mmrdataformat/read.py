@@ -46,7 +46,7 @@ def read(path, schema=None, strict=True):
     """Read a file and check it against `schema` (default: the schema embedded in the file).
 
     The file's format must be the schema's, and its version must have the same major and minor number
-    (0.3.x for a schema 0.3.y). Missing optional nodes get their default. The content of mount points (profiles,
+    (0.2.x for a schema 0.2.y). Missing optional nodes get their default. The content of mount points (profiles,
     embedded formats) is checked against the schemas the file carries (/subschemas) or bundled with this package. With strict, problems raise a
     FormatError; otherwise they are returned in File.problems.
     """

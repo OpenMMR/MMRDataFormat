@@ -1,6 +1,6 @@
 schema = "mmr-schema/1"
 format = "mmr-results"
-version = "0.3"
+version = "0.2"
 title = "MMR results file"
 doc = """
 Results of measurements: what an algorithm estimated from them, with the complete configuration that produced the

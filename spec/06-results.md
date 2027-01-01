@@ -1,11 +1,11 @@
 # 6 Results
 
-What an algorithm estimates from a measurement goes into a results file (format `mmr-results` 0.3). Measurement
+What an algorithm estimates from a measurement goes into a results file (format `mmr-results` 0.2). Measurement
 files are never changed after they were written. A results file has its own id (`/id`), holds any number of
 results, and may hold results of several measurements (each result names its measurement). Like every file of the
 format it has the extension `.mmr`; its kind is the root attribute `format`. In a plain folder the results of
 `run1.mmr` are conventionally in `run1.results.mmr`; in a dataset store (chapter 6.7) they lie in the experiment's
-`processed/` folder. The node-by-node reference is [mmr-results-0.3](../schema/mmr-results-0.3.md).
+`processed/` folder. The node-by-node reference is [mmr-results-0.2](../schema/mmr-results-0.2.md).
 
 ## 6.1 A result
 

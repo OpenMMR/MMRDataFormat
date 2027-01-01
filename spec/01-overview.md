@@ -82,7 +82,7 @@ library.
 
 ## 1.5 Versions
 
-Format versions are independent of the versions of any program. A version `0.3.x` only adds optional nodes
-with defaults and values of open enumerations, so a reader of 0.3 reads every 0.3.x file. A change of the
-minor version (0.4) may restructure. Each schema, including each sensor profile and the field system, has its
+Format versions are independent of the versions of any program. A version `0.2.x` only adds optional nodes
+with defaults and values of open enumerations, so a reader of 0.2 reads every 0.2.x file. A change of the
+minor version (0.3) may restructure. Each schema, including each sensor profile and the field system, has its
 own version. A published data set names the format versions it follows (chapter 7).

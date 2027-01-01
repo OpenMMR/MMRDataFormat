@@ -4,7 +4,7 @@ A file format for measurements with magneto-mechanical resonators (MMRs) and rel
 receive data, what the transmitter was commanded to send, the setup and field systems, the sensors and what is
 known about them, and the results estimated from them.
 
-**Status: draft (format version 0.3).** The format may still change before the first data release; files with a
+**Status: draft (format version 0.2).** The format may still change before the first data release; files with a
 DOI will name the format version they follow.
 
 ## Contents
@@ -23,8 +23,8 @@ their tests check that the copies are identical.
 
 | File type | Schema | Extension |
 |---|---|---|
-| Measurement | [mmr-measurement-0.3](schema/mmr-measurement-0.3.md) | `.mmr` |
-| Results of measurements | [mmr-results-0.3](schema/mmr-results-0.3.md) | `.mmr` (`<name>.results.mmr` next to the measurement) |
+| Measurement | [mmr-measurement-0.2](schema/mmr-measurement-0.2.md) | `.mmr` |
+| Results of measurements | [mmr-results-0.2](schema/mmr-results-0.2.md) | `.mmr` (`<name>.results.mmr` next to the measurement) |
 | Field system: coils, magnets, magnetometers (draft; also inside measurements) | [mmr-fieldsystem-0.1](schema/mmr-fieldsystem-0.1.md) | `.mmr` |
 
 The design of a sensor follows a **sensor profile**, a schema of its own mounted at
@@ -70,8 +70,8 @@ Both readers return plain values (nested dictionaries and arrays); programs buil
 
 ## Versions
 
-Format versions are independent of package versions; see [CHANGELOG.md](CHANGELOG.md). Before 1.0, 0.3.x only
-adds optional nodes with defaults (a reader of 0.3 reads every 0.3.x file); 0.4 may restructure, with a migration.
+Format versions are independent of package versions; see [CHANGELOG.md](CHANGELOG.md). Before 1.0, 0.2.x only
+adds optional nodes with defaults (a reader of 0.2 reads every 0.2.x file); 0.3 may restructure, with a migration.
 
 ## Licence
 
