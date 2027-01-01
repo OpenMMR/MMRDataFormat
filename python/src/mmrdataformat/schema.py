@@ -7,7 +7,7 @@ h5py have them reversed, and the check compares accordingly.
 A group node can mount another schema: its content (apart from the nodes the schema itself declares below it)
 is defined by that schema, whose paths are relative to the mount point. With `profile = true` the group's
 attributes @profile and @profileVersion name a profile schema (format mmr-profile-<name>); with
-`embed = "<format>-<major.minor>"` the schema is fixed (e.g. a coil system, mmr-coils-0.1).
+`embed = "<format>-<major.minor>"` the schema is fixed (e.g. a field system, mmr-fieldsystem-0.1).
 """
 import re
 import tomllib
@@ -374,7 +374,7 @@ def profile_of(node):
 
 
 def split_schema_name(name):
-    """"mmr-coils-0.1" as ("mmr-coils", "0.1"); None if it has no version."""
+    """"mmr-fieldsystem-0.1" as ("mmr-fieldsystem", "0.1"); None if it has no version."""
     fmt, _, ver = name.rpartition("-")
     try:
         _version(ver)

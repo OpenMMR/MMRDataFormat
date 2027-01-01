@@ -1,16 +1,16 @@
 schema = "mmr-schema/1"
-format = "mmr-coils"
+format = "mmr-fieldsystem"
 version = "0.1"
-title = "MMR coil system"
+title = "MMR field system"
 doc = """
-The coils (and other field sources) of a setup, how they are wired into transmit and receive channels, and
-what is known about their electrical behaviour. Measurement files (mmr-measurement 0.3) embed one coil system
+Everything in a setup that generates or measures magnetic fields (coils, magnets and magnetometers), how it is
+wired into transmit and receive channels, and what is known about its electrical behaviour. Measurement files (mmr-measurement 0.3) embed one field system
 per receive mode under /setup/fieldSystems/{receiveMode}.
 
 The description has four parts:
-- parts: each distinct physical part once (a coil shape, a conductor, a magnet), with nominal electrical values;
+- parts: each distinct physical part once (a coil shape, a conductor, a magnet, a magnetometer), with nominal values;
 - placements: each physical instance of a part, its pose, and values measured on that instance;
-- tx and rx: channels as weighted sums of placements;
+- tx and rx: channels, and which placements each drives or sums (wiring);
 - couplings: quantities between instances or channels (mutual inductance, feedthrough).
 
 The tree is stored in HDF5 (groups and datasets; root attributes format and version), as a file of its own or
@@ -18,7 +18,7 @@ inside a measurement.
 
 Conventions:
 - SI units; the unit is part of the name (diameter_m, resistance_Ohm). Names without a unit are dimensionless.
-- One global, right-handed frame per coil system; `frame` says where its origin and axes are.
+- One global, right-handed frame per field system; `frame` says where its origin and axes are.
 - A part has its own frame. A placement puts it at position_m with its z axis along `axis` and its x axis along
   `x` (orthogonal to axis); R = [x, axis × x, axis] maps part to global coordinates.
 - A coil's axis is its part z axis. A positive current gives a positive field along +z at the coil centre.
@@ -39,11 +39,20 @@ Coil parts. A coil is an outline in the part's x-y plane with a winding pack aro
   axis lies at z = −bendRadius_m; b is the arc length. A point (x, y, z) of the flat layer goes to
   (x, ρ sin(y/ρ), z − ρ(1 − cos(y/ρ))) with ρ = bendRadius_m. Every layer keeps the same bending radius.
 
-Expansion. Every part expands into current loops (circles and polylines) and magnets as in magpylib; readers
-may compute fields in any other way that agrees with this expansion."""
+Magnetometers. A magnetometer part measures the flux density B, where a coil measures its change in time. The
+output voltage of a placement is u = S · B·n + u0 (measures = component) or u = S · |B| + u0 (measures = magnitude),
+with B the flux density at the origin of the part frame (or its mean over size_m), n the part z axis, S
+sensitivity_VperT and u0 offset_V; over frequency S is multiplied by the relative response. One part is one
+sensitive axis: a magnetometer with several axes is one placement per axis, each where and as its element sits; a
+gradiometer is a channel that sums two placements with the factors 1 and −1. An instrument that delivers the field
+itself (digital output in tesla) has the sensitivity 1 V/T: its samples in volts are teslas.
+
+Expansion. Every part that generates a field expands into current loops (circles and polylines) and magnets as in
+magpylib; readers may compute fields in any other way that agrees with this expansion. Magnetometers generate none."""
 
 [dimensions]
 P = "placements"
+NM = { doc = "frequencies of the relative response of a magnetometer", scope = "/parts/{part}" }
 NV = { doc = "vertices of a polyline", scope = "/parts/{part}" }
 TX = "transmit channels"
 RX = "receive channels"
@@ -57,14 +66,14 @@ NF = "frequencies of the feedthrough"
 path = "/id"
 dtype = "uuid"
 required = false
-doc = "Id of the file (a UUIDv7 recommended); a dataset store identifies the file by it. Coil systems embedded in a measurement have none."
+doc = "Id of the file (a UUIDv7 recommended); a dataset store identifies the file by it. Field systems embedded in a measurement have none."
 
 [[node]]
 path = "/name"
 dtype = "string"
 required = false
 default = ""
-doc = "Name of the coil system."
+doc = "Name of the field system."
 
 [[node]]
 path = "/frame"
@@ -109,7 +118,7 @@ doc = "One part. Which of the nodes below it has depends on `type`."
 
 [[node]]
 path = "/parts/{part}/type"
-enum = ["coil", "circle", "polyline", "cuboidMagnet", "cylinderMagnet", "dipole", "uniformField", "gradientField"]
+enum = ["coil", "circle", "polyline", "cuboidMagnet", "cylinderMagnet", "dipole", "uniformField", "gradientField", "magnetometer"]
 doc = """
 coil: outline with a winding pack (outline, winding, optional bendRadius_m);
 circle: one circular loop (diameter_m, turns), centred, in the x-y plane;
@@ -118,7 +127,8 @@ cuboidMagnet: a homogeneously polarised cuboid (dimensions_m, polarization_T), c
 cylinderMagnet: a homogeneously polarised cylinder along z (diameter_m, height_m, polarization_T), centred;
 dipole: a magnetic moment (moment_Am2);
 uniformField: a field proportional to the current, the same everywhere (field_TperA);
-gradientField: a field proportional to the current that grows linearly from the origin (gradient_TperAm)."""
+gradientField: a field proportional to the current that grows linearly from the origin (gradient_TperAm);
+magnetometer: one sensitive axis of an instrument that measures the field (magnetometer); only in receive channels."""
 
 [[node]]
 path = "/parts/{part}/outline"
@@ -245,6 +255,90 @@ required = false
 doc = "gradientField: G[i, j] = ∂B_i/∂x_j per ampere, in part coordinates; B = G·x."
 
 [[node]]
+path = "/parts/{part}/magnetometer"
+kind = "group"
+required = false
+doc = "magnetometer: what it measures and how its output follows the field. Sensitivity and offset measured on an instance are in /placements."
+
+[[node]]
+path = "/parts/{part}/magnetometer/principle"
+enum = ["fluxgate", "hall", "magnetoresistive", "opticallyPumped", "squid", "magnetoelectric", "nvCentre", "unknown"]
+open = true
+required = false
+default = "unknown"
+doc = "How it works. Information only: the other nodes say all that is needed to use its samples."
+
+[[node]]
+path = "/parts/{part}/magnetometer/model"
+dtype = "string"
+required = false
+default = ""
+doc = "Manufacturer and model."
+
+[[node]]
+path = "/parts/{part}/magnetometer/measures"
+enum = ["component", "magnitude"]
+required = false
+default = "component"
+doc = "component: B along the part z axis; magnitude: |B| (scalar magnetometers), independent of the orientation."
+
+[[node]]
+path = "/parts/{part}/magnetometer/sensitivity_VperT"
+doc = "Output voltage per tesla; negative if the output falls with the field. 1 for an instrument that delivers teslas."
+
+[[node]]
+path = "/parts/{part}/magnetometer/offset_V"
+required = false
+default = 0.0
+doc = "Output voltage without a field."
+
+[[node]]
+path = "/parts/{part}/magnetometer/range_T"
+required = false
+default = inf
+doc = "Largest field (absolute value) measured without saturation."
+
+[[node]]
+path = "/parts/{part}/magnetometer/noise_TperSqrtHz"
+required = false
+default = nan
+doc = "Amplitude density of the noise, as field, in the white part of its spectrum."
+
+[[node]]
+path = "/parts/{part}/magnetometer/bandwidth_Hz"
+required = false
+default = nan
+doc = "Frequency at which the output has fallen by 3 dB. Information only: the node response says how the output depends on frequency."
+
+[[node]]
+path = "/parts/{part}/magnetometer/size_m"
+shape = ["3"]
+required = false
+default = [0.0, 0.0, 0.0]
+doc = "Edge lengths of the sensing volume along x, y, z, centred on the part origin; the output follows the mean over it. 0: a point."
+
+[[node]]
+path = "/parts/{part}/magnetometer/response"
+kind = "group"
+required = false
+doc = "Output over frequency relative to sensitivity_VperT (1: as the sensitivity states). Absent: 1 at all frequencies. Electronics behind the instrument belong to the receive response of the channel."
+
+[[node]]
+path = "/parts/{part}/magnetometer/response/f_Hz"
+shape = ["NM"]
+doc = "Frequencies."
+
+[[node]]
+path = "/parts/{part}/magnetometer/response/re"
+shape = ["NM"]
+doc = "Real part."
+
+[[node]]
+path = "/parts/{part}/magnetometer/response/im"
+shape = ["NM"]
+doc = "Imaginary part."
+
+[[node]]
 path = "/parts/{part}/nominal"
 kind = "group"
 required = false
@@ -297,7 +391,7 @@ doc = "Origin of the part frame in global coordinates."
 [[node.column]]
 name = "axis"
 shape = ["3"]
-doc = "Part z axis (coil axis) in global coordinates, unit length."
+doc = "Part z axis (coil axis, sensitive axis of a magnetometer) in global coordinates, unit length."
 [[node.column]]
 name = "x"
 shape = ["3"]
@@ -317,6 +411,16 @@ name = "inductanceFrequency_Hz"
 required = false
 default = nan
 doc = "Frequency at which the inductance was measured."
+[[node.column]]
+name = "sensitivity_VperT"
+required = false
+default = nan
+doc = "Measured sensitivity of this magnetometer; NaN: not measured (use the part's value) or not a magnetometer."
+[[node.column]]
+name = "offset_V"
+required = false
+default = nan
+doc = "Measured output of this magnetometer without a field; NaN: not measured (use the part's value) or not a magnetometer."
 [[node.column]]
 name = "measuredOn"
 dtype = "string"
@@ -348,7 +452,7 @@ default = inf
 doc = "Largest peak current the channel may carry."
 
 [[node]]
-path = "/tx/coils"
+path = "/tx/wiring"
 kind = "table"
 doc = "Which placements a transmit channel drives: one row per (channel, placement); the current of the placement is factor times the channel current."
 [[node.column]]
@@ -449,9 +553,9 @@ dtype = "string"
 doc = "Id of the channel."
 
 [[node]]
-path = "/rx/coils"
+path = "/rx/wiring"
 kind = "table"
-doc = "Which placements a receive channel sums: one row per (channel, placement); the channel voltage is the sum of factor times the voltage induced in the placement."
+doc = "Which placements a receive channel sums: one row per (channel, placement); the channel voltage is the sum of factor times the voltage of the placement (induced in a coil, or the output of a magnetometer)."
 [[node.column]]
 name = "channel"
 dtype = "string"
@@ -470,7 +574,7 @@ doc = "Weight of the placement."
 path = "/rx/responses"
 kind = "group"
 required = false
-doc = "Response of each receive channel, named by the channel: voltage at the DAQ input per voltage induced in the channel."
+doc = "Response of each receive channel, named by the channel: voltage at the DAQ input per channel voltage (see /rx/wiring)."
 
 [[node]]
 path = "/rx/responses/{channel}"
@@ -522,7 +626,7 @@ doc = "Quantities between placements or channels."
 path = "/couplings/mutualInductance_H"
 shape = ["P", "P"]
 required = false
-doc = "Mutual inductance between placements (symmetric; the diagonal holds the self-inductances)."
+doc = "Mutual inductance between placements (symmetric; the diagonal holds the self-inductances; 0 for placements without a conductor)."
 
 [[node]]
 path = "/couplings/mutualInductanceSource"
@@ -535,7 +639,7 @@ doc = "Where the mutual inductances come from."
 path = "/couplings/feedthrough"
 kind = "group"
 required = false
-doc = "Measured direct coupling from transmit channels into receive channels without a sensor: voltage at the receive coil terminals (before the receive response) per transmit channel current."
+doc = "Measured direct coupling from transmit channels into receive channels without a sensor: channel voltage (before the receive response) per transmit channel current."
 
 [[node]]
 path = "/couplings/feedthrough/f_Hz"
@@ -556,4 +660,4 @@ doc = "Imaginary part."
 path = "/couplings/feedthrough_H"
 shape = ["RX", "TX"]
 required = false
-doc = "Direct coupling as mutual inductances between receive and transmit channels: u = −M dI/dt, i.e. −2πi f M in V/A. Used where /couplings/feedthrough is absent."
+doc = "Direct coupling as mutual inductances between receive and transmit channels: u = −M dI/dt, i.e. −2πi f M in V/A; for receive channels of coils only. Used where /couplings/feedthrough is absent."

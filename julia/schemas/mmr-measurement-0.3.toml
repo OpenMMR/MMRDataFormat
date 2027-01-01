@@ -183,7 +183,7 @@ doc = "Largest allowed peak current."
 path = "/setup/rxChannels"
 kind = "table"
 rows = "C"
-doc = "RX channels (receive coils), in the order of the C dimension of /rx/data."
+doc = "RX channels (receive coils or magnetometers), in the order of the C dimension of /rx/data."
 [[node.column]]
 name = "id"
 dtype = "string"
@@ -243,9 +243,9 @@ doc = "Field system of each receive mode, named by the mode."
 [[node]]
 path = "/setup/fieldSystems/{receiveMode}"
 kind = "group"
-embed = "mmr-coils-0.1"
+embed = "mmr-fieldsystem-0.1"
 doc = """
-The coil system of the receive mode (format mmr-coils 0.1): coils and their positions, transmit and receive
+The field system of the receive mode (format mmr-fieldsystem 0.1): coils, magnets and magnetometers with their positions, transmit and receive
 channels with their weights, the transmit and receive responses over frequency, and the feedthrough. The column
 `source` of /setup/txChannels and /setup/staticChannels is the row of /tx/channels, counted from 0; receive
 channels are in the order of /rx/channels."""
@@ -865,7 +865,7 @@ doc = """
 Stored samples (recorded and blanked segments, in segment order), per RX channel (order of
 /setup/rxChannels) and recorded frame of this type (order of /rx/frames). The voltage at the DAQ input is
 value × dataScale_V + dataOffset_V of the channel: float32 values are volts (scale 1, offset 0), int16
-values are the DAQ's raw counts, stored without loss at half the size. The receive chain from the coil to the
+values are the DAQ's raw counts, stored without loss at half the size. The receive chain from the coil or magnetometer to the
 DAQ input (gain, frequency response) is the receive transfer function of the field system."""
 
 [[node]]

@@ -68,7 +68,7 @@ such content. The schema itself declares only some nodes below it, at least the 
 mount point as unknown.
 
 **Embedded formats.** A group with `embed = "<format>-<major.minor>"` mounts a fixed schema the same way: the
-field systems of a measurement are coil systems, `embed = "mmr-coils-0.1"`, so a coil system reads the same
+field systems of a measurement are field systems, `embed = "mmr-fieldsystem-0.1"`, so a field system reads the same
 inside a measurement as on its own. Every file carries the text of each schema it mounts (profiles and embedded
 formats) as `/subschemas/<format>-<version>` (next to `/schema`), so it stays self-describing.
 

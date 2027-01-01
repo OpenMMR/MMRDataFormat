@@ -3,8 +3,8 @@
 ## 2.1 Terms
 
 **Channel.** A transmit (TX) channel is a current source driving one or more coils; a receive (RX) channel is
-one voltage recorded by the data acquisition (DAQ), from one or more coils. Which coils belong to a channel,
-and with which weights, is part of the coil system. Static channels drive a current that is constant within a
+one voltage recorded by the data acquisition (DAQ), from one or more coils or magnetometers. Which of them belong to a channel,
+and with which weights, is part of the field system. Static channels drive a current that is constant within a
 frame (offset or gradient coils). Auxiliary channels are other instruments: a robot, a thermometer, a current
 monitor.
 
@@ -34,13 +34,13 @@ a sequence uses one of them.
 
 ## 2.2 Coordinates
 
-All positions are in the **setup frame**, the coordinate system in which the coil system is given. A sensor
+All positions are in the **setup frame**, the coordinate system in which the field system is given. A sensor
 has its own **sensor frame**; its design (magnets, coil, strips) is given there, and its pose maps it into the
 setup frame.
 
 An orientation is given by two unit vectors **u** and **v**: the first two axes of the rotated frame,
 expressed in the parent frame. The third axis is u × v. The same convention is used for sensor poses and for
-parts inside a sensor. Coils in the coil system are placed by their axis (their z axis) and their x axis.
+parts inside a sensor. Coils and magnetometers in the field system are placed by their axis (their z axis) and their x axis.
 
 ## 2.3 Units and names
 
@@ -59,7 +59,7 @@ Dimensions are named by capital letters, and every node with the same dimension 
 the C of `/rx/data` is the number of rows of `/setup/rxChannels`. Some dimensions are bound per instance
 (S and F per frame type), which the schema states.
 
-Indices stored in the file (frames, rows, segments, waveforms, tones, channels of the coil system) count
+Indices stored in the file (frames, rows, segments, waveforms, tones, channels of the field system) count
 **from 0**, as rows in HDF5 and NumPy do. Julia readers add 1 where they index.
 
 ## 2.5 Time

@@ -4,7 +4,7 @@ Format `mmr-profile-lc`, version 0.1.0, schema language `mmr-schema/1`. Generate
 
 The design of a wireless resonant circuit (LC sensor): a coil that couples to the field, a capacitor, the
 losses of the circuit, and optionally further resonant elements in the circuit such as a quartz or a piezo
-(LCQ). The coil is described as a coil part of the coil format (mmr-coils): an outline with a winding pack,
+(LCQ). The coil is described as a coil part of a field system (mmr-fieldsystem): an outline with a winding pack,
 placed in the sensor frame, so its field and its coupling to transmit and receive coils follow from the same
 expansion as theirs.
 
@@ -18,13 +18,13 @@ element mode the names of its equivalent circuit.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `coil` | group |  |  | yes | The sensor coil: a coil part as in mmr-coils (type coil), with its pose in the sensor frame. |
+| `coil` | group |  |  | yes | The sensor coil: a coil part as in mmr-fieldsystem (type coil), with its pose in the sensor frame. |
 | `circuit` | group |  |  | yes | Nominal values of the circuit (design or datasheet); the values of the instance are in the sensor's parameters. |
 | `elements` | group |  |  | no | Further resonant elements in the circuit (LCQ), named by id. |
 
 ## `/coil`
 
-The sensor coil: a coil part as in mmr-coils (type coil), with its pose in the sensor frame.
+The sensor coil: a coil part as in mmr-fieldsystem (type coil), with its pose in the sensor frame.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|

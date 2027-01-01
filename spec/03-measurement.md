@@ -5,7 +5,7 @@ A measurement file (`.mmr`, format `mmr-measurement` 0.3) has these top-level gr
 | Group | Content | Level |
 |---|---|---|
 | `/measurement` | Identity: id, start time, notes | |
-| `/setup` | The hardware: channels, DAQ, field systems (coil systems) | |
+| `/setup` | The hardware: channels, DAQ, field systems (field systems) | |
 | `/scene` | The sensors: modes, parameters, design, pose | |
 | `/sequence` | The plan: frame types, pattern, transmit program, control targets | planned |
 | `/tx` | What the transmit and static channels were commanded to send | commanded |
@@ -38,7 +38,7 @@ identify the setup.
 **Channels.** Three tables list the channels by id:
 
 - `txChannels` (id, `source`, `maxCurrent_A`): the transmit channels. `source` is the transmit channel of the
-  coil system that the channel drives (the row of `/tx/channels` in the field system).
+  field system that the channel drives (the row of `/tx/channels` in the field system).
 - `rxChannels` (id): the receive channels, in the order of the C dimension of the received data.
 - `staticChannels` (id, `type`, `source`, `maxCurrent_A`), optional: channels with a current constant within
   a frame, of type `dc` or `gradient`; `source` as for the transmit channels.
@@ -53,13 +53,13 @@ allows, and how many samples it drops at the end of each frame. The sampling fre
 the base frequency divided by the decimation of the sequence (example: 125 MHz / 2500 = 50 kHz). An optional
 `channelMap` assigns DAQ inputs to receive channels where they differ from the channel's position.
 
-**Field systems.** `/setup/fieldSystems/{receiveMode}` holds one coil system per way the setup can be wired
-(section 2.1); the sequence names the one it used. Each is a complete coil system in the format `mmr-coils`
-(chapter 5): the coils and where they are, which coils each transmit and receive channel drives or reads with
+**Field systems.** `/setup/fieldSystems/{receiveMode}` holds one field system per way the setup can be wired
+(section 2.1); the sequence names the one it used. Each is a complete field system in the format `mmr-fieldsystem`
+(chapter 5): the coils, magnets and magnetometers and where they are, which of them each transmit and receive channel drives or reads with
 which weight, the transmit response (DAQ output voltage per ampere) and receive response (DAQ input voltage per
-coil voltage) over frequency, and the direct coupling between transmit and receive channels. Together with
-`txChannels` and `rxChannels` it states, for every received sample, which coils it came from and how volts at
-the DAQ relate to the field at the coils. In the example the field system is called `plain`.
+channel voltage) over frequency, and the direct coupling between transmit and receive channels. Together with
+`txChannels` and `rxChannels` it states, for every received sample, which coils or magnetometers it came from and how volts
+at the DAQ relate to the field there. In the example the field system is called `plain`.
 
 ## 3.3 `/scene`: the sensors
 
@@ -153,7 +153,7 @@ example `/rx/data/f` has shape [2000, 4, 19] (NumPy: (19, 4, 2000)).
 The values are the voltage at the DAQ input. Either they are float32 volts, or int16 raw counts of the DAQ;
 then the voltage is value × `dataScale_V` + `dataOffset_V` of the channel. int16 stores the counts without
 loss at half the size. Data converted from a source that does not state its unit have `dataScale_V` NaN: the
-values are proportional to the voltage, with an unknown scale. The chain from the coil to the DAQ input is the receive response of the field system.
+values are proportional to the voltage, with an unknown scale. The chain from the coil or magnetometer to the DAQ input is the receive response of the field system.
 
 **Monitored currents.** Where current monitors record the transmit currents with the receive data,
 `/rx/monitor/{frameType}` holds them in the same layout, with the auxiliary channels in `monitorChannels`

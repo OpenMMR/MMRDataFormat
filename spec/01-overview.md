@@ -3,7 +3,7 @@
 The MMR Data Format stores measurements with magneto-mechanical resonators (MMRs) and related wireless
 magnetic sensors: LC circuits (with or without a quartz or piezo element) and magnetoelastic strips. All of
 them are passive resonators. A setup of coils excites them with an alternating magnetic field, and receive
-coils pick up the field they radiate while they ring. From the received signals one estimates where a sensor
+coils or magnetometers pick up the field they radiate while they ring. From the received signals one estimates where a sensor
 is (tracking) and what it measures (sensing: its resonance frequency and damping change with pressure,
 temperature, viscosity …).
 
@@ -23,7 +23,7 @@ of algorithms go to a results file.](figures/overview.svg)
 |---|---|---|---|
 | Measurement | `mmr-measurement` | `.mmr` | One measurement: setup, sensors, plan, commanded transmission, received data, timing |
 | Results | `mmr-results` | `.mmr` | What algorithms estimated from measurements, with their configuration |
-| Coil system | `mmr-coils` | `.mmr` | Coils, their placement, channels and responses; also embedded in every measurement |
+| Field system | `mmr-fieldsystem` | `.mmr` | Coils, magnets and magnetometers, their placement, channels and responses; also embedded in every measurement |
 
 Every file has the extension `.mmr`; what kind it is says its root attribute `format`. A measurement is written
 once and never changed. Results go to a file of their own (in a plain folder `run1.results.mmr` next to
@@ -31,8 +31,8 @@ once and never changed. Results go to a file of their own (in a plain folder `ru
 on an earlier one (tracking first, then sensing with the tracked poses). Each file has an id of its own, by which
 dataset stores and catalogues find it.
 
-The coil system has a file type of its own because a setup is described once and used by many
-measurements, simulations and programs. A measurement embeds the coil system it was taken with
+The field system has a file type of its own because a setup is described once and used by many
+measurements, simulations and programs. A measurement embeds the field system it was taken with
 (`/setup/fieldSystems`, chapter 5), so it stays complete on its own.
 
 ## 1.2 Sensor profiles
@@ -72,7 +72,7 @@ measurement reads level 1.
 Every file is HDF5. Its root carries the attributes `format` and `version`, and the dataset `/schema` holds
 the text of the schema it was written with. A schema lists every node of a file type: its path, element type,
 shape, whether it is required, its default and its meaning (appendix A). Files that mount other schemas
-(sensor profiles, the embedded coil system) carry their text as well, under `/subschemas`. A file can
+(sensor profiles, the embedded field system) carry their text as well, under `/subschemas`. A file can
 therefore be checked and documented without the program that wrote it, and without this specification at
 hand.
 
@@ -84,5 +84,5 @@ library.
 
 Format versions are independent of the versions of any program. A version `0.3.x` only adds optional nodes
 with defaults and values of open enumerations, so a reader of 0.3 reads every 0.3.x file. A change of the
-minor version (0.4) may restructure. Each schema, including each sensor profile and the coil system, has its
+minor version (0.4) may restructure. Each schema, including each sensor profile and the field system, has its
 own version. A published data set names the format versions it follows (chapter 7).

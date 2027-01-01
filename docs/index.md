@@ -21,7 +21,7 @@ hero:
 
 features:
   - title: Complete
-    details: Besides the received samples, a file holds the coil geometry, the transfer functions of the transmit and receive chains, what was sent, when each frame was taken, and what is known about the sensors.
+    details: Besides the received samples, a file holds the geometry of coils and magnetometers, the transfer functions of the transmit and receive chains, what was sent, when each frame was taken, and what is known about the sensors.
   - title: Self-describing
     details: Every file carries the text of the schema it was written with, so it can be checked and documented without the program that wrote it.
   - title: Planned, commanded, measured

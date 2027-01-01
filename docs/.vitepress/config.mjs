@@ -19,10 +19,10 @@ function figures(md) {
 
 const chapters = [
   ['01-overview', '1 Overview'], ['02-conventions', '2 Terms and conventions'],
-  ['03-measurement', '3 The measurement file'], ['04-sensors', '4 Sensors'], ['05-coils', '5 Coil systems'],
+  ['03-measurement', '3 The measurement file'], ['04-sensors', '4 Sensors'], ['05-fieldsystem', '5 Field systems'],
   ['06-results', '6 Results'], ['07-versions', '7 Versions and compatibility'],
 ]
-const schemas = ['mmr-measurement-0.3', 'mmr-results-0.3', 'mmr-coils-0.1', 'mmr-profile-mmr-0.1',
+const schemas = ['mmr-measurement-0.3', 'mmr-results-0.3', 'mmr-fieldsystem-0.1', 'mmr-profile-mmr-0.1',
   'mmr-profile-lc-0.1', 'mmr-profile-magnetoelastic-0.1']
 const base = '/MMRDataFormat/'
 

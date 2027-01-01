@@ -104,7 +104,7 @@ The hardware: channels, DAQ and field systems. Same content as a setup file of t
 | `@version` | attribute | `string` | scalar | no, default empty |  |
 | `daq` | group |  |  | yes | The data acquisition. |
 | `txChannels` | table |  |  | yes | TX channels (drive coils), one row each. |
-| `rxChannels` | table |  |  | yes | RX channels (receive coils), in the order of the C dimension of /rx/data. |
+| `rxChannels` | table |  |  | yes | RX channels (receive coils or magnetometers), in the order of the C dimension of /rx/data. |
 | `staticChannels` | table |  |  | no | Channels that drive a current constant within a frame (gradient or offset coils). |
 | `auxChannels` | table |  |  | no | Auxiliary instruments: robot, temperature, current monitors, cameras, reference sensors. |
 | `fieldSystems` | group |  |  | yes | Field system of each receive mode, named by the mode. |
@@ -177,16 +177,16 @@ Field system of each receive mode, named by the mode.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `{receiveMode}` | group |  |  | yes | The coil system of the receive mode (format mmr-coils 0.1): coils and their positions, transmit and receive channels with their weights, the transmit and receive responses over frequency, and the feedthrough. The column `source` of /setup/txChannels and /setup/staticChannels is the row of /tx/channels, counted from 0; receive channels are in the order of /rx/channels. |
+| `{receiveMode}` | group |  |  | yes | The field system of the receive mode (format mmr-fieldsystem 0.1): coils, magnets and magnetometers with their positions, transmit and receive channels with their weights, the transmit and receive responses over frequency, and the feedthrough. The column `source` of /setup/txChannels and /setup/staticChannels is the row of /tx/channels, counted from 0; receive channels are in the order of /rx/channels. |
 
 ## `/setup/fieldSystems/{receiveMode}`
 
-The coil system of the receive mode (format mmr-coils 0.1): coils and their positions, transmit and receive
+The field system of the receive mode (format mmr-fieldsystem 0.1): coils, magnets and magnetometers with their positions, transmit and receive
 channels with their weights, the transmit and receive responses over frequency, and the feedthrough. The column
 `source` of /setup/txChannels and /setup/staticChannels is the row of /tx/channels, counted from 0; receive
 channels are in the order of /rx/channels.
 
-*Mount point: the rest of its content is a `mmr-coils` 0.1 tree, its paths relative to this group.*
+*Mount point: the rest of its content is a `mmr-fieldsystem` 0.1 tree, its paths relative to this group.*
 
 ## `/scene`
 
@@ -538,7 +538,7 @@ Receive samples, one array per frame type.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `{frameType}` | dataset | `float32` or `int16` | [S, C, F] | yes | Stored samples (recorded and blanked segments, in segment order), per RX channel (order of /setup/rxChannels) and recorded frame of this type (order of /rx/frames). The voltage at the DAQ input is value × dataScale_V + dataOffset_V of the channel: float32 values are volts (scale 1, offset 0), int16 values are the DAQ's raw counts, stored without loss at half the size. The receive chain from the coil to the DAQ input (gain, frequency response) is the receive transfer function of the field system. |
+| `{frameType}` | dataset | `float32` or `int16` | [S, C, F] | yes | Stored samples (recorded and blanked segments, in segment order), per RX channel (order of /setup/rxChannels) and recorded frame of this type (order of /rx/frames). The voltage at the DAQ input is value × dataScale_V + dataOffset_V of the channel: float32 values are volts (scale 1, offset 0), int16 values are the DAQ's raw counts, stored without loss at half the size. The receive chain from the coil or magnetometer to the DAQ input (gain, frequency response) is the receive transfer function of the field system. |
 
 ## `/rx/monitor`
 

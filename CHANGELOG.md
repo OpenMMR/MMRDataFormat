@@ -2,6 +2,16 @@
 
 Format versions of the MMR Data Format. Package versions of the readers are independent.
 
+## Field system 0.1 (draft): new name, magnetometers
+
+- The format `mmr-coils` is now `mmr-fieldsystem`: everything in a setup that generates or measures magnetic fields. The
+  tables `/tx/coils` and `/rx/coils` are `/tx/wiring` and `/rx/wiring`.
+- Part type `magnetometer`: one sensitive axis of an instrument that measures the field (fluxgate, Hall, optically
+  pumped, SQUID, …), as receiver: component or magnitude, sensitivity, offset, response over frequency, sensing volume,
+  range and noise. Sensitivity and offset measured on an instance are columns of `/placements`.
+- Readers: `readFieldSystem` and `fieldSystemSchema` in Julia (were `readCoils`, `coilSchema`), the module `fieldsystem`
+  with `read_fieldsystem` and `magnetometer_output` in Python (was `coils`).
+
 ## Coils 0.1 (draft): inner corner radius
 
 - `/parts/{part}/outline/innerCornerRadius_m` (optional): corner radius at the inner edge of a rectangular winding

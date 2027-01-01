@@ -61,24 +61,31 @@ end
   end
 end
 
-@testset "coil systems" begin
-  @test coilSchema().text == read(joinpath(ROOT, "schema", "mmr-coils-0.1.toml"), String)
-  files = filter(endswith("-coils.mmr"), readdir(joinpath(ROOT, "examples"); join = true))
+@testset "field systems" begin
+  @test fieldSystemSchema().text == read(joinpath(ROOT, "schema", "mmr-fieldsystem-0.1.toml"), String)
+  files = filter(endswith("-fieldsystem.mmr"), readdir(joinpath(ROOT, "examples"); join = true))
   @test length(files) >= 2
   for f in files
-    @test readCoils(f; strict = false).problems == String[]
+    @test readFieldSystem(f; strict = false).problems == String[]
   end
-  t = readCoils(joinpath(ROOT, "examples", "saddle-coils.mmr")).tree
+  t = readFieldSystem(joinpath(ROOT, "examples", "saddle-fieldsystem.mmr")).tree
   @test size(t["placements"]["position_m"]) == (3, 5)                 # [3, P]
   @test t["placements"]["resistance_Ohm"][1] == 1.62 && all(isnan, t["placements"]["resistance_Ohm"][2:end])
   @test t["parts"]["saddle"]["winding"]["layers"] == [5, 2]
-  bad = readCoils(joinpath(ROOT, "examples", "array4-coils.mmr")).tree
-  bad["rx"]["coils"]["channel"][4] = "rx5"; bad["rx"]["coils"]["placement"][4] = "c99"
-  p = MMRDataFormat.coilReferences(bad)
+  bad = readFieldSystem(joinpath(ROOT, "examples", "array4-fieldsystem.mmr")).tree
+  bad["rx"]["wiring"]["channel"][4] = "rx5"; bad["rx"]["wiring"]["placement"][4] = "c99"
+  p = MMRDataFormat.fieldSystemReferences(bad)
   @test any(contains("channel rx5 is not in /rx/channels"), p)
   @test any(contains("placement c99 is not in /placements"), p)
+  mag = readFieldSystem(joinpath(ROOT, "examples", "magnetometer-fieldsystem.mmr")).tree
+  @test mag["parts"]["fluxgate"]["magnetometer"]["measures"] == "component" && mag["parts"]["opm"]["magnetometer"]["offset_V"] == 0.0
+  @test isequal(mag["placements"]["sensitivity_VperT"][1:4], [NaN, NaN, 1.02e5, NaN])
+  push!(mag["tx"]["wiring"]["channel"], "drive"); push!(mag["tx"]["wiring"]["placement"], "fg1x")
+  delete!(mag["parts"]["opm"], "magnetometer")
+  p = MMRDataFormat.fieldSystemReferences(mag)
+  @test any(contains("fg1x is a magnetometer and cannot transmit"), p) && any(contains("/parts/opm: a magnetometer needs"), p)
   bad["parts"]["square"]["type"] = "spiral"
-  _, p, _ = checkTree(coilSchema(), bad)
+  _, p, _ = checkTree(fieldSystemSchema(), bad)
   @test any(contains("\"spiral\" is not one of"), p)
 end
 
@@ -221,28 +228,28 @@ end
     [[node]]
     path = "/systems/{system}"
     kind = "group"
-    embed = "mmr-coils-0.1"
+    embed = "mmr-fieldsystem-0.1"
     [[node]]
     path = "/systems/{system}@note"
     dtype = "string"
     default = ""
     """)
-  coils, problems = readCoils(joinpath(@__DIR__, "..", "..", "examples", "array4-coils.mmr"))
+  coils, problems = readFieldSystem(joinpath(@__DIR__, "..", "..", "examples", "array4-fieldsystem.mmr"))
   @test isempty(problems)
   tree = Dict{String,Any}("systems" => Dict{String,Any}("a" => merge(Dict{String,Any}("@note" => "x"), coils)))
   used = Set{Tuple{String,String}}()
   _, errs, unknown = checkTree(core, tree; used)
-  @test isempty(errs) && isempty(unknown) && used == Set([("mmr-coils", "0.1")])
+  @test isempty(errs) && isempty(unknown) && used == Set([("mmr-fieldsystem", "0.1")])
   bad = deepcopy(tree); delete!(bad["systems"]["a"], "placements")
   _, errs, _ = checkTree(core, bad)
   @test any(==("/systems/a/placements: required, missing"), errs)
   path = writeSchemaFile(tempname() * ".h5", core, tree)
-  @test HDF5.h5open(f -> haskey(f, "subschemas/mmr-coils-0.1"), path)
+  @test HDF5.h5open(f -> haskey(f, "subschemas/mmr-fieldsystem-0.1"), path)
   r = readFile(path)
   @test isempty(r.problems) && isempty(r.unknown)
   a = r.tree["systems"]["a"]
   @test a["@note"] == "x" && a["placements"]["name"] == coils["placements"]["name"]
   @test a["placements"]["position_m"] ≈ coils["placements"]["position_m"]
-  @test occursin("`mmr-coils` 0.1 tree", schemaMarkdown(core))
-  @test_throws ArgumentError FileSchema(replace(core.text, "embed = \"mmr-coils-0.1\"" => "embed = \"mmr-coils\""))
+  @test occursin("`mmr-fieldsystem` 0.1 tree", schemaMarkdown(core))
+  @test_throws ArgumentError FileSchema(replace(core.text, "embed = \"mmr-fieldsystem-0.1\"" => "embed = \"mmr-fieldsystem\""))
 end

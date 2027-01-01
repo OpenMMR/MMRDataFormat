@@ -1,15 +1,15 @@
-# MMR coil system, version 0.1.0
+# MMR field system, version 0.1.0
 
-Format `mmr-coils`, version 0.1.0, schema language `mmr-schema/1`. Generated from the schema; do not edit.
+Format `mmr-fieldsystem`, version 0.1.0, schema language `mmr-schema/1`. Generated from the schema; do not edit.
 
-The coils (and other field sources) of a setup, how they are wired into transmit and receive channels, and
-what is known about their electrical behaviour. Measurement files (mmr-measurement 0.3) embed one coil system
+Everything in a setup that generates or measures magnetic fields (coils, magnets and magnetometers), how it is
+wired into transmit and receive channels, and what is known about its electrical behaviour. Measurement files (mmr-measurement 0.3) embed one field system
 per receive mode under /setup/fieldSystems/{receiveMode}.
 
 The description has four parts:
-- parts: each distinct physical part once (a coil shape, a conductor, a magnet), with nominal electrical values;
+- parts: each distinct physical part once (a coil shape, a conductor, a magnet, a magnetometer), with nominal values;
 - placements: each physical instance of a part, its pose, and values measured on that instance;
-- tx and rx: channels as weighted sums of placements;
+- tx and rx: channels, and which placements each drives or sums (wiring);
 - couplings: quantities between instances or channels (mutual inductance, feedthrough).
 
 The tree is stored in HDF5 (groups and datasets; root attributes format and version), as a file of its own or
@@ -17,7 +17,7 @@ inside a measurement.
 
 Conventions:
 - SI units; the unit is part of the name (diameter_m, resistance_Ohm). Names without a unit are dimensionless.
-- One global, right-handed frame per coil system; `frame` says where its origin and axes are.
+- One global, right-handed frame per field system; `frame` says where its origin and axes are.
 - A part has its own frame. A placement puts it at position_m with its z axis along `axis` and its x axis along
   `x` (orthogonal to axis); R = [x, axis × x, axis] maps part to global coordinates.
 - A coil's axis is its part z axis. A positive current gives a positive field along +z at the coil centre.
@@ -38,14 +38,23 @@ Coil parts. A coil is an outline in the part's x-y plane with a winding pack aro
   axis lies at z = −bendRadius_m; b is the arc length. A point (x, y, z) of the flat layer goes to
   (x, ρ sin(y/ρ), z − ρ(1 − cos(y/ρ))) with ρ = bendRadius_m. Every layer keeps the same bending radius.
 
-Expansion. Every part expands into current loops (circles and polylines) and magnets as in magpylib; readers
-may compute fields in any other way that agrees with this expansion.
+Magnetometers. A magnetometer part measures the flux density B, where a coil measures its change in time. The
+output voltage of a placement is u = S · B·n + u0 (measures = component) or u = S · |B| + u0 (measures = magnitude),
+with B the flux density at the origin of the part frame (or its mean over size_m), n the part z axis, S
+sensitivity_VperT and u0 offset_V; over frequency S is multiplied by the relative response. One part is one
+sensitive axis: a magnetometer with several axes is one placement per axis, each where and as its element sits; a
+gradiometer is a channel that sums two placements with the factors 1 and −1. An instrument that delivers the field
+itself (digital output in tesla) has the sensitivity 1 V/T: its samples in volts are teslas.
+
+Expansion. Every part that generates a field expands into current loops (circles and polylines) and magnets as in
+magpylib; readers may compute fields in any other way that agrees with this expansion. Magnetometers generate none.
 
 ## Dimensions
 
 | Name | Meaning | Bound within |
 |---|---|---|
 | `NF` | frequencies of the feedthrough | the whole file |
+| `NM` | frequencies of the relative response of a magnetometer | `/parts/{part}` |
 | `NR` | frequencies of a receive response | `/rx/responses/{channel}` |
 | `NT` | frequencies of a transmit response | `/tx/responses/{channel}` |
 | `NV` | vertices of a polyline | `/parts/{part}` |
@@ -57,8 +66,8 @@ may compute fields in any other way that agrees with this expansion.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `id` | dataset | `uuid` | scalar | no | Id of the file (a UUIDv7 recommended); a dataset store identifies the file by it. Coil systems embedded in a measurement have none. |
-| `name` | dataset | `string` | scalar | no, default empty | Name of the coil system. |
+| `id` | dataset | `uuid` | scalar | no | Id of the file (a UUIDv7 recommended); a dataset store identifies the file by it. Field systems embedded in a measurement have none. |
+| `name` | dataset | `string` | scalar | no, default empty | Name of the field system. |
 | `frame` | dataset | `string` | scalar | no, default empty | Where the origin and the axes of the global frame are, e.g. "centre of the array plane, z towards the sample". |
 | `hints` | dataset | `toml` | scalar | no | Non-normative hints for programs about the whole system (e.g. settings of the program that wrote it). |
 | `workingVolume` | group |  |  | no | Box in which sensors are expected; for plots and grids. |
@@ -77,11 +86,13 @@ One dataset per column, all with the same number of rows R (the last dimension);
 | `name` | `string` | [R] | yes | Id of the placement, unique; channels refer to it. |
 | `part` | `string` | [R] | yes | Id of the part (a key of /parts). |
 | `position_m` | `float64` | [3, R] | yes | Origin of the part frame in global coordinates. |
-| `axis` | `float64` | [3, R] | yes | Part z axis (coil axis) in global coordinates, unit length. |
+| `axis` | `float64` | [3, R] | yes | Part z axis (coil axis, sensitive axis of a magnetometer) in global coordinates, unit length. |
 | `x` | `float64` | [3, R] | yes | Part x axis in global coordinates, unit length, orthogonal to axis. |
 | `resistance_Ohm` | `float64` | [R] | no, default NaN | Measured DC resistance of this instance; NaN: not measured (use the part's nominal value). |
 | `inductance_H` | `float64` | [R] | no, default NaN | Measured self-inductance of this instance; NaN: not measured. |
 | `inductanceFrequency_Hz` | `float64` | [R] | no, default NaN | Frequency at which the inductance was measured. |
+| `sensitivity_VperT` | `float64` | [R] | no, default NaN | Measured sensitivity of this magnetometer; NaN: not measured (use the part's value) or not a magnetometer. |
+| `offset_V` | `float64` | [R] | no, default NaN | Measured output of this magnetometer without a field; NaN: not measured (use the part's value) or not a magnetometer. |
 | `measuredOn` | `string` | [R] | no, default empty | Date of the measurement (ISO 8601), empty if none. |
 
 ## `/workingVolume`
@@ -109,7 +120,7 @@ One part. Which of the nodes below it has depends on `type`.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `type` | dataset | one of: `coil`, `circle`, `polyline`, `cuboidMagnet`, `cylinderMagnet`, `dipole`, `uniformField`, `gradientField` | scalar | yes | coil: outline with a winding pack (outline, winding, optional bendRadius_m); circle: one circular loop (diameter_m, turns), centred, in the x-y plane; polyline: a conductor along vertices_m (turns); cuboidMagnet: a homogeneously polarised cuboid (dimensions_m, polarization_T), centred; cylinderMagnet: a homogeneously polarised cylinder along z (diameter_m, height_m, polarization_T), centred; dipole: a magnetic moment (moment_Am2); uniformField: a field proportional to the current, the same everywhere (field_TperA); gradientField: a field proportional to the current that grows linearly from the origin (gradient_TperAm). |
+| `type` | dataset | one of: `coil`, `circle`, `polyline`, `cuboidMagnet`, `cylinderMagnet`, `dipole`, `uniformField`, `gradientField`, `magnetometer` | scalar | yes | coil: outline with a winding pack (outline, winding, optional bendRadius_m); circle: one circular loop (diameter_m, turns), centred, in the x-y plane; polyline: a conductor along vertices_m (turns); cuboidMagnet: a homogeneously polarised cuboid (dimensions_m, polarization_T), centred; cylinderMagnet: a homogeneously polarised cylinder along z (diameter_m, height_m, polarization_T), centred; dipole: a magnetic moment (moment_Am2); uniformField: a field proportional to the current, the same everywhere (field_TperA); gradientField: a field proportional to the current that grows linearly from the origin (gradient_TperAm); magnetometer: one sensitive axis of an instrument that measures the field (magnetometer); only in receive channels. |
 | `outline` | group |  |  | no | coil: the outer outline of the winding pack in the part's x-y plane. |
 | `winding` | group |  |  | no | coil: the winding pack. |
 | `bendRadius_m` | dataset | `float64` | scalar | no, default `0.0` | coil with a rectangular outline: bending radius of side b (saddle coils); 0 is flat. |
@@ -122,6 +133,7 @@ One part. Which of the nodes below it has depends on `type`.
 | `moment_Am2` | dataset | `float64` | [3] | no | dipole: magnetic moment in part coordinates. |
 | `field_TperA` | dataset | `float64` | [3] | no | uniformField: field per ampere in part coordinates. |
 | `gradient_TperAm` | dataset | `float64` | [3, 3] | no | gradientField: G[i, j] = ∂B_i/∂x_j per ampere, in part coordinates; B = G·x. |
+| `magnetometer` | group |  |  | no | magnetometer: what it measures and how its output follows the field. Sensitivity and offset measured on an instance are in /placements. |
 | `nominal` | group |  |  | no | Nominal electrical values of the part (computed or from a datasheet); measured values of an instance are in /placements. |
 | `hints` | dataset | `toml` | scalar | no | Non-normative hints for programs (display colour, discretisation, resistivity, fill factor). |
 
@@ -152,6 +164,37 @@ coil: the winding pack.
 | `height_m` | dataset | `float64` | scalar | no, default `0.0` | Height of the pack along z, centred on z = 0. |
 | `layers` | dataset | `int64` | [2] | no, default `[1, 1]` | Number of radial and axial layers the turns are distributed over. |
 
+## `/parts/{part}/magnetometer`
+
+magnetometer: what it measures and how its output follows the field. Sensitivity and offset measured on an instance are in /placements.
+
+*Optional.*
+
+| Name | Kind | Type | Shape | Required | Description |
+|---|---|---|---|---|---|
+| `principle` | dataset | one of (or other): `fluxgate`, `hall`, `magnetoresistive`, `opticallyPumped`, `squid`, `magnetoelectric`, `nvCentre`, `unknown` | scalar | no, default `"unknown"` | How it works. Information only: the other nodes say all that is needed to use its samples. |
+| `model` | dataset | `string` | scalar | no, default empty | Manufacturer and model. |
+| `measures` | dataset | one of: `component`, `magnitude` | scalar | no, default `"component"` | component: B along the part z axis; magnitude: \|B\| (scalar magnetometers), independent of the orientation. |
+| `sensitivity_VperT` | dataset | `float64` | scalar | yes | Output voltage per tesla; negative if the output falls with the field. 1 for an instrument that delivers teslas. |
+| `offset_V` | dataset | `float64` | scalar | no, default `0.0` | Output voltage without a field. |
+| `range_T` | dataset | `float64` | scalar | no, default Inf | Largest field (absolute value) measured without saturation. |
+| `noise_TperSqrtHz` | dataset | `float64` | scalar | no, default NaN | Amplitude density of the noise, as field, in the white part of its spectrum. |
+| `bandwidth_Hz` | dataset | `float64` | scalar | no, default NaN | Frequency at which the output has fallen by 3 dB. Information only: the node response says how the output depends on frequency. |
+| `size_m` | dataset | `float64` | [3] | no, default `[0.0, 0.0, 0.0]` | Edge lengths of the sensing volume along x, y, z, centred on the part origin; the output follows the mean over it. 0: a point. |
+| `response` | group |  |  | no | Output over frequency relative to sensitivity_VperT (1: as the sensitivity states). Absent: 1 at all frequencies. Electronics behind the instrument belong to the receive response of the channel. |
+
+## `/parts/{part}/magnetometer/response`
+
+Output over frequency relative to sensitivity_VperT (1: as the sensitivity states). Absent: 1 at all frequencies. Electronics behind the instrument belong to the receive response of the channel.
+
+*Optional.*
+
+| Name | Kind | Type | Shape | Required | Description |
+|---|---|---|---|---|---|
+| `f_Hz` | dataset | `float64` | [NM] | yes | Frequencies. |
+| `re` | dataset | `float64` | [NM] | yes | Real part. |
+| `im` | dataset | `float64` | [NM] | yes | Imaginary part. |
+
 ## `/parts/{part}/nominal`
 
 Nominal electrical values of the part (computed or from a datasheet); measured values of an instance are in /placements.
@@ -173,7 +216,7 @@ Transmit channels.
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
 | `channels` | table |  |  | yes | Transmit channels in order, one row each. |
-| `coils` | table |  |  | yes | Which placements a transmit channel drives: one row per (channel, placement); the current of the placement is factor times the channel current. |
+| `wiring` | table |  |  | yes | Which placements a transmit channel drives: one row per (channel, placement); the current of the placement is factor times the channel current. |
 | `responses` | group |  |  | no | Response of each transmit channel, named by the channel: DAQ output voltage per ampere of channel current. It is what generating a waveform divides by: a current I at frequency f needs the DAQ output voltage H(f)·I. A channel without a response is driven with H = 1 V/A. All channels have a response or none. |
 
 ### Table `/tx/channels`
@@ -185,7 +228,7 @@ One dataset per column, all with the same number of rows R (the last dimension);
 | `name` | `string` | [R] | yes | Id of the channel. |
 | `maxCurrent_A` | `float64` | [R] | no, default Inf | Largest peak current the channel may carry. |
 
-### Table `/tx/coils`
+### Table `/tx/wiring`
 
 One dataset per column, all with the same number of rows R (the last dimension).
 
@@ -235,8 +278,8 @@ Receive channels.
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
 | `channels` | table |  |  | yes | Receive channels in order, one row each. |
-| `coils` | table |  |  | yes | Which placements a receive channel sums: one row per (channel, placement); the channel voltage is the sum of factor times the voltage induced in the placement. |
-| `responses` | group |  |  | no | Response of each receive channel, named by the channel: voltage at the DAQ input per voltage induced in the channel. |
+| `wiring` | table |  |  | yes | Which placements a receive channel sums: one row per (channel, placement); the channel voltage is the sum of factor times the voltage of the placement (induced in a coil, or the output of a magnetometer). |
+| `responses` | group |  |  | no | Response of each receive channel, named by the channel: voltage at the DAQ input per channel voltage (see /rx/wiring). |
 
 ### Table `/rx/channels`
 
@@ -246,7 +289,7 @@ One dataset per column, all with the same number of rows R (the last dimension);
 |---|---|---|---|---|
 | `name` | `string` | [R] | yes | Id of the channel. |
 
-### Table `/rx/coils`
+### Table `/rx/wiring`
 
 One dataset per column, all with the same number of rows R (the last dimension).
 
@@ -258,7 +301,7 @@ One dataset per column, all with the same number of rows R (the last dimension).
 
 ## `/rx/responses`
 
-Response of each receive channel, named by the channel: voltage at the DAQ input per voltage induced in the channel.
+Response of each receive channel, named by the channel: voltage at the DAQ input per channel voltage (see /rx/wiring).
 
 *Optional.*
 
@@ -288,14 +331,14 @@ Quantities between placements or channels.
 
 | Name | Kind | Type | Shape | Required | Description |
 |---|---|---|---|---|---|
-| `mutualInductance_H` | dataset | `float64` | [P, P] | no | Mutual inductance between placements (symmetric; the diagonal holds the self-inductances). |
+| `mutualInductance_H` | dataset | `float64` | [P, P] | no | Mutual inductance between placements (symmetric; the diagonal holds the self-inductances; 0 for placements without a conductor). |
 | `mutualInductanceSource` | dataset | one of: `computed`, `measured` | scalar | no, default `"computed"` | Where the mutual inductances come from. |
-| `feedthrough` | group |  |  | no | Measured direct coupling from transmit channels into receive channels without a sensor: voltage at the receive coil terminals (before the receive response) per transmit channel current. |
-| `feedthrough_H` | dataset | `float64` | [RX, TX] | no | Direct coupling as mutual inductances between receive and transmit channels: u = −M dI/dt, i.e. −2πi f M in V/A. Used where /couplings/feedthrough is absent. |
+| `feedthrough` | group |  |  | no | Measured direct coupling from transmit channels into receive channels without a sensor: channel voltage (before the receive response) per transmit channel current. |
+| `feedthrough_H` | dataset | `float64` | [RX, TX] | no | Direct coupling as mutual inductances between receive and transmit channels: u = −M dI/dt, i.e. −2πi f M in V/A; for receive channels of coils only. Used where /couplings/feedthrough is absent. |
 
 ## `/couplings/feedthrough`
 
-Measured direct coupling from transmit channels into receive channels without a sensor: voltage at the receive coil terminals (before the receive response) per transmit channel current.
+Measured direct coupling from transmit channels into receive channels without a sensor: channel voltage (before the receive response) per transmit channel current.
 
 *Optional.*
 

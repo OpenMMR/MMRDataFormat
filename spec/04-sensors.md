@@ -110,7 +110,7 @@ coupling.
 ![Profile `lc`. Left: an LCQ sensor, a coil on a ferrite core closed by a capacitor and a quartz in series. Right:
 the Butterworth–Van Dyke circuit that describes the quartz.](figures/profile-lc.svg)
 
-- `coil`: the sensor coil, described like a coil part of the coil format (chapter 5): an `outline` (circle or
+- `coil`: the sensor coil, described like a coil part of a field system (chapter 5): an `outline` (circle or
   rectangle) with a `winding` pack (turns, width, height, layers), an optional bend, and a pose in the sensor
   frame (`position_m`, coil `axis`, `x`). An optional `core` (ferrite rod) gives its diameter, length and
   relative permeability. Because the coil uses the same description as the transmit and receive coils, its

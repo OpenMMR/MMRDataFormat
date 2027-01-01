@@ -1,4 +1,4 @@
-"""Coil systems (format mmr-coils): reading from HDF5, and expansion into magpylib sources."""
+"""Field systems (format mmr-fieldsystem): reading from HDF5, and expansion into magpylib sources."""
 from pathlib import Path
 
 import numpy as np
@@ -6,16 +6,16 @@ import numpy as np
 from .read import FormatError, read
 from .schema import bundled_schema
 
-FORMAT = "mmr-coils"
+FORMAT = "mmr-fieldsystem"
 
 
 def schema(version="0.1"):
-    """The coil schema bundled with this package."""
+    """The field-system schema bundled with this package."""
     return bundled_schema(FORMAT, version)
 
 
-def read_coils(path, strict=True):
-    """Read a coil system from an HDF5 file; returns (tree, problems)."""
+def read_fieldsystem(path, strict=True):
+    """Read a field system from an HDF5 file; returns (tree, problems)."""
     path = Path(path)
     f = read(path, schema(), strict=False)
     tree, problems = f.tree, f.problems + _references(f.tree)
@@ -25,20 +25,54 @@ def read_coils(path, strict=True):
 
 
 def _references(tree):
-    """Checks the schema language cannot express: placements name parts, channel rows name channels and placements."""
+    """Checks the schema language cannot express: placements name parts, channel rows name channels and
+    placements, magnetometers state their sensitivity and only receive."""
     errs = []
     parts = set(tree.get("parts", {}))
     pl = tree.get("placements", {})
     names = list(pl.get("name", []))
     errs += [f"/placements: placement {n} given twice" for n in set(names) if names.count(n) > 1]
     errs += [f"/placements: part {p} is not in /parts" for p in set(pl.get("part", [])) if p not in parts]
+    magnetometers = {k for k, p in tree.get("parts", {}).items() if p.get("type") == "magnetometer"}
+    errs += [f"/parts/{k}: a magnetometer needs the group magnetometer" for k in magnetometers if "magnetometer" not in tree["parts"][k]]
     for side in ("tx", "rx"):
         g = tree.get(side, {})
         chans = set(g.get("channels", {}).get("name", []))
-        c = g.get("coils", {})
-        errs += [f"/{side}/coils: channel {n} is not in /{side}/channels" for n in set(c.get("channel", [])) if n not in chans]
-        errs += [f"/{side}/coils: placement {n} is not in /placements" for n in set(c.get("placement", [])) if n not in names]
+        c = g.get("wiring", {})
+        errs += [f"/{side}/wiring: channel {n} is not in /{side}/channels" for n in set(c.get("channel", [])) if n not in chans]
+        errs += [f"/{side}/wiring: placement {n} is not in /placements" for n in set(c.get("placement", [])) if n not in names]
+    part_of = dict(zip(names, pl.get("part", [])))
+    errs += [f"/tx/wiring: placement {n} is a magnetometer and cannot transmit"
+             for n in set(tree.get("tx", {}).get("wiring", {}).get("placement", [])) if part_of.get(n) in magnetometers]
     return errs
+
+
+# ---------------------------------------------------------------- magnetometers
+
+def magnetometer_output(tree, B):
+    """Output voltage of each placement in the flux density B (placements, ..., 3) in tesla at its origin, global
+    coordinates, without the response over frequency; NaN for placements that are not magnetometers."""
+    B = np.asarray(B, float)
+    pl = tree["placements"]
+    out = np.full(B.shape[:-1], np.nan)
+    for k, name in enumerate(pl["part"]):
+        m = tree["parts"][name].get("magnetometer")
+        if m is None:
+            continue
+        S = _measured(pl, "sensitivity_VperT", k, m["sensitivity_VperT"])
+        u0 = _measured(pl, "offset_V", k, m.get("offset_V", 0.0))
+        if m.get("measures", "component") == "magnitude":
+            x = np.linalg.norm(B[k], axis=-1)
+        else:
+            x = B[k] @ np.asarray(pl["axis"][k], float)
+        out[k] = S * x + u0
+    return out
+
+
+def _measured(pl, column, k, nominal):
+    """Value measured on placement k, or the part's where none was measured."""
+    v = pl[column][k] if column in pl else np.nan
+    return nominal if np.isnan(v) else v
 
 
 # ---------------------------------------------------------------- expansion
@@ -108,7 +142,8 @@ def _rotation(axis, x):
 
 
 def part_source(part, current=1.0, ppr=64):
-    """magpylib object(s) of a part in its own frame carrying `current`; None for analytic fields."""
+    """magpylib object(s) of a part in its own frame carrying `current`; None for analytic fields and
+    magnetometers."""
     import magpylib as m
     t = part["type"]
     if t == "coil":
@@ -133,7 +168,8 @@ def part_source(part, current=1.0, ppr=64):
 
 
 def sources(tree, ppr=64):
-    """One magpylib Collection per placement at unit current, in placement order (None for analytic fields)."""
+    """One magpylib Collection per placement at unit current, in placement order (None for analytic fields
+    and magnetometers)."""
     import magpylib as m
     pl = tree["placements"]
     out = []
@@ -147,7 +183,8 @@ def sources(tree, ppr=64):
 
 
 def field(tree, points, ppr=64):
-    """B in tesla per placement at unit current: array (placements, points, 3), global coordinates."""
+    """B in tesla that each placement generates at unit current (0 for magnetometers): array (placements, points, 3),
+    global coordinates."""
     import magpylib as m
     pts = np.atleast_2d(np.asarray(points, float))
     pl = tree["placements"]
@@ -157,6 +194,8 @@ def field(tree, points, ppr=64):
             out[k] = m.getB(src, pts)
             continue
         part = tree["parts"][pl["part"][k]]
+        if part["type"] == "magnetometer":
+            continue
         R = _rotation(pl["axis"][k], pl["x"][k]).as_matrix()
         if part["type"] == "uniformField":
             out[k] = R @ np.asarray(part["field_TperA"])

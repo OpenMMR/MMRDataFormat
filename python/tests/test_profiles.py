@@ -92,24 +92,24 @@ kind = "group"
 [[node]]
 path = "/systems/{system}"
 kind = "group"
-embed = "mmr-coils-0.1"
+embed = "mmr-fieldsystem-0.1"
 ''')
 
 
 def test_embedded_format_checked():
     from pathlib import Path
-    from mmrdataformat import coils
-    tree, problems = coils.read_coils(Path(__file__).parents[2] / "examples" / "array4-coils.mmr")
+    from mmrdataformat import fieldsystem
+    tree, problems = fieldsystem.read_fieldsystem(Path(__file__).parents[2] / "examples" / "array4-fieldsystem.mmr")
     assert problems == []
     used = set()
     _, errs, unknown = mdf.check_tree(EMBED, {"systems": {"a": tree}}, used=used)
-    assert errs == [] and unknown == [] and used == {("mmr-coils", "0.1")}
+    assert errs == [] and unknown == [] and used == {("mmr-fieldsystem", "0.1")}
     bad = dict(tree)
     del bad["placements"]
     _, errs, _ = mdf.check_tree(EMBED, {"systems": {"a": bad}})
     assert "/systems/a/placements: required, missing" in errs
     with pytest.raises(mdf.SchemaError):
-        mdf.parse_schema(EMBED.text.replace('embed = "mmr-coils-0.1"', 'embed = "mmr-coils"'))
+        mdf.parse_schema(EMBED.text.replace('embed = "mmr-fieldsystem-0.1"', 'embed = "mmr-fieldsystem"'))
 
 
 SENSORS = mdf.parse_schema('''

@@ -40,9 +40,9 @@ def main(argv=None):
     schema = load_schema(a.schema) if a.schema else None
     bad = 0
     for f in a.files:
-        if _format(f) == "mmr-coils":
-            from .coils import read_coils
-            problems = read_coils(f, strict=False)[1]
+        if _format(f) == "mmr-fieldsystem":
+            from .fieldsystem import read_fieldsystem
+            problems = read_fieldsystem(f, strict=False)[1]
         else:
             problems = validate(f, schema)
         print(f"{f}: {'valid' if not problems else f'{len(problems)} problem(s)'}")

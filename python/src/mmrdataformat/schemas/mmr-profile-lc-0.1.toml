@@ -5,7 +5,7 @@ title = "Sensor profile lc: resonant circuits"
 doc = """
 The design of a wireless resonant circuit (LC sensor): a coil that couples to the field, a capacitor, the
 losses of the circuit, and optionally further resonant elements in the circuit such as a quartz or a piezo
-(LCQ). The coil is described as a coil part of the coil format (mmr-coils): an outline with a winding pack,
+(LCQ). The coil is described as a coil part of a field system (mmr-fieldsystem): an outline with a winding pack,
 placed in the sensor frame, so its field and its coupling to transmit and receive coils follow from the same
 expansion as theirs.
 
@@ -18,7 +18,7 @@ element mode the names of its equivalent circuit."""
 [[node]]
 path = "/coil"
 kind = "group"
-doc = "The sensor coil: a coil part as in mmr-coils (type coil), with its pose in the sensor frame."
+doc = "The sensor coil: a coil part as in mmr-fieldsystem (type coil), with its pose in the sensor frame."
 
 [[node]]
 path = "/coil/outline"

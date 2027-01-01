@@ -2,9 +2,9 @@
 
 ## 7.1 Version numbers
 
-Each schema has its own version: the measurement and results formats (0.3), the coil system (0.1), and
+Each schema has its own version: the measurement and results formats (0.3), the field system (0.1), and
 each sensor profile (0.1). A file's root attributes `format` and `version` name its format and the exact
-version it was written with (`0.3.0`); a mounted schema (profile or coil system) is named by its own version
+version it was written with (`0.3.0`); a mounted schema (profile or field system) is named by its own version
 in the mount point and carried in `/subschemas`. Format versions are independent of the versions of the
 programs that read or write them.
 
@@ -41,8 +41,8 @@ A file is valid if it follows its schema and every schema it mounts:
 6. Nodes the schema does not know are allowed and kept.
 7. The content of every mount point follows the schema it mounts, by the same rules.
 
-Beyond these rules the coil readers (`readCoils` in Julia, `coils.read_coils` in Python) check references
-inside a coil system: that the parts, channels and placements that rows name exist. The validators of this
+Beyond these rules the field-system readers (`readFieldSystem` in Julia, `fieldsystem.read_fieldsystem` in Python) check references
+inside a field system: that the parts, channels and placements that rows name exist. The validators of this
 repository report every problem with its full path:
 
 ```sh

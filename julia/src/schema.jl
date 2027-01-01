@@ -7,7 +7,7 @@
 # A group node can mount another schema: its content (apart from the nodes the schema itself declares below
 # it) is defined by that schema, whose paths are relative to the mount point. With `profile = true` the
 # group's attributes @profile and @profileVersion name a profile schema (format mmr-profile-<name>); with
-# `embed = "<format>-<major.minor>"` the schema is fixed (e.g. a coil system, mmr-coils-0.1).
+# `embed = "<format>-<major.minor>"` the schema is fixed (e.g. a field system, mmr-fieldsystem-0.1).
 #
 # Shapes are given in Julia's order (first index fastest); C and NumPy readers see them reversed.
 
@@ -347,7 +347,7 @@ function profileOf(v::AbstractDict)
   return (String(name), String(ver))
 end
 
-"\"mmr-coils-0.1\" as (\"mmr-coils\", \"0.1\"); nothing if it has no version."
+"\"mmr-fieldsystem-0.1\" as (\"mmr-fieldsystem\", \"0.1\"); nothing if it has no version."
 function splitSchemaName(name::AbstractString)
   i = findlast('-', name)
   i === nothing && return nothing

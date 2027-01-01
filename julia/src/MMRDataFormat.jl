@@ -11,7 +11,7 @@ module MMRDataFormat
 using Dates, HDF5, TOML, UUIDs
 
 export schemaPath, schemaMarkdown, FileSchema, loadSchema, embeddedSchema, readFile, readSchemaFile, writeSchemaFile,
-       validate, checkTree, getpath, bundledSchema, coilSchema, readCoils
+       validate, checkTree, getpath, bundledSchema, fieldSystemSchema, readFieldSystem
 
 include("schema.jl")
 include("files.jl")
@@ -25,38 +25,47 @@ Path of a schema bundled with this package, e.g. `schemaPath("mmr-measurement", 
 """
 schemaPath(format::AbstractString, version) = joinpath(@__DIR__, "..", "schemas", "$format-$version.toml")
 
-# ---------------------------------------------------------------- coil systems
+# ---------------------------------------------------------------- field systems
 
-"The coil schema (format `mmr-coils`) bundled with this package."
-coilSchema(version = "0.1") = loadSchema(schemaPath("mmr-coils", version))
+"The field-system schema (format `mmr-fieldsystem`) bundled with this package."
+fieldSystemSchema(version = "0.1") = loadSchema(schemaPath("mmr-fieldsystem", version))
 
 """
-    readCoils(path; strict = true) -> (tree, problems)
+    readFieldSystem(path; strict = true) -> (tree, problems)
 
-Read a coil system (format `mmr-coils`) from an HDF5 file and check it against the bundled schema, including
-that placements name existing parts and channel rows existing channels and placements.
+Read a field system (format `mmr-fieldsystem`) from an HDF5 file and check it against the bundled schema, including
+that placements name existing parts, channel rows existing channels and placements, and that magnetometers state their
+sensitivity and only receive.
 """
-function readCoils(path::AbstractString; strict::Bool = true)
-  r = readFile(path; schema = coilSchema(), strict = false)
+function readFieldSystem(path::AbstractString; strict::Bool = true)
+  r = readFile(path; schema = fieldSystemSchema(), strict = false)
   tree, problems = r.tree, r.problems
-  append!(problems, coilReferences(tree))
+  append!(problems, fieldSystemReferences(tree))
   strict && !isempty(problems) && throw(ArgumentError("$path: " * join(problems, "; ")))
   return (tree = tree, problems = problems)
 end
 
-function coilReferences(tree)
+function fieldSystemReferences(tree)
   errs = String[]
   parts = keys(get(tree, "parts", Dict()))
   pl = get(tree, "placements", Dict())
   names = get(pl, "name", String[])
   for n in unique(names); count(==(n), names) > 1 && push!(errs, "/placements: placement $n given twice"); end
   for p in unique(get(pl, "part", String[])); p in parts || push!(errs, "/placements: part $p is not in /parts"); end
+  magnetometers = [k for (k, p) in get(tree, "parts", Dict()) if get(p, "type", "") == "magnetometer"]
+  for k in magnetometers
+    haskey(tree["parts"][k], "magnetometer") || push!(errs, "/parts/$k: a magnetometer needs the group magnetometer")
+  end
   for side in ("tx", "rx")
     g = get(tree, side, Dict())
     chans = get(get(g, "channels", Dict()), "name", String[])
-    c = get(g, "coils", Dict())
-    for n in unique(get(c, "channel", String[])); n in chans || push!(errs, "/$side/coils: channel $n is not in /$side/channels"); end
-    for n in unique(get(c, "placement", String[])); n in names || push!(errs, "/$side/coils: placement $n is not in /placements"); end
+    c = get(g, "wiring", Dict())
+    for n in unique(get(c, "channel", String[])); n in chans || push!(errs, "/$side/wiring: channel $n is not in /$side/channels"); end
+    for n in unique(get(c, "placement", String[])); n in names || push!(errs, "/$side/wiring: placement $n is not in /placements"); end
+  end
+  partOf = Dict(zip(names, get(pl, "part", String[])))
+  for n in unique(get(get(get(tree, "tx", Dict()), "wiring", Dict()), "placement", String[]))
+    get(partOf, n, "") in magnetometers && push!(errs, "/tx/wiring: placement $n is a magnetometer and cannot transmit")
   end
   return errs
 end

@@ -25,7 +25,7 @@ their tests check that the copies are identical.
 |---|---|---|
 | Measurement | [mmr-measurement-0.3](schema/mmr-measurement-0.3.md) | `.mmr` |
 | Results of measurements | [mmr-results-0.3](schema/mmr-results-0.3.md) | `.mmr` (`<name>.results.mmr` next to the measurement) |
-| Coil system (draft; also the field systems inside measurements) | [mmr-coils-0.1](schema/mmr-coils-0.1.md) | `.mmr` |
+| Field system: coils, magnets, magnetometers (draft; also inside measurements) | [mmr-fieldsystem-0.1](schema/mmr-fieldsystem-0.1.md) | `.mmr` |
 
 The design of a sensor follows a **sensor profile**, a schema of its own mounted at
 `/scene/sensors/{sensor}/design`: [mmr-profile-mmr-0.1](schema/mmr-profile-mmr-0.1.md) for magneto-mechanical
@@ -51,8 +51,8 @@ f = mdf.read("run1.mmr")                       # checked against the embedded sc
 data = mdf.get(f.tree, "/rx/data/f")           # NumPy order: [S, C, F] in the specification is (F, C, S)
 fs = mdf.get(f.tree, "/rx/samplingFrequency_Hz")
 
-tree, _ = mdf.coils.read_coils("setup-coils.mmr")
-B = mdf.coils.field(tree, [[0, 0, 0.03]])      # per placement at 1 A, with magpylib (pip install "mmr-data-format[fields]")
+tree, _ = mdf.fieldsystem.read_fieldsystem("setup-fieldsystem.mmr")
+B = mdf.fieldsystem.field(tree, [[0, 0, 0.03]])      # per placement at 1 A, with magpylib (pip install "mmr-data-format[fields]")
 ```
 
 ## Julia

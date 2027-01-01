@@ -1,4 +1,4 @@
-# Writes the example files that are not recordings: the coil systems array4-coils.mmr and saddle-coils.mmr, and
+# Writes the example files that are not recordings: the field systems *-fieldsystem.mmr, and
 # the synthetic measurements lc-array4.mmr and magnetoelastic-array4.mmr, which take the setup of
 # torsion-array4.mmr and replace sensor, sequence and data.
 #
@@ -12,7 +12,7 @@ using MMRDataFormat, Random, UUIDs, Dates
 const DIR = @__DIR__
 dict(ps...) = Dict{String,Any}(ps...)
 
-# ---------------------------------------------------------------------------------------------- coil systems
+# ---------------------------------------------------------------------------------------------- field systems
 
 array4 = dict(
   "frame" => "origin at the centre of the array plane, z towards the sensor",
@@ -29,10 +29,10 @@ array4 = dict(
     "x" => repeat([-1.0, 0.0, 0.0], 1, 4)),
   "tx" => dict(
     "channels" => dict("name" => ["tx1", "tx2", "tx3", "tx4"]),
-    "coils" => dict("channel" => ["tx1", "tx2", "tx3", "tx4"], "placement" => ["c11", "c21", "c12", "c22"])),
+    "wiring" => dict("channel" => ["tx1", "tx2", "tx3", "tx4"], "placement" => ["c11", "c21", "c12", "c22"])),
   "rx" => dict(
     "channels" => dict("name" => ["rx1", "rx2", "rx3", "rx4"]),
-    "coils" => dict("channel" => ["rx1", "rx2", "rx3", "rx4"], "placement" => ["c11", "c21", "c12", "c22"])))
+    "wiring" => dict("channel" => ["rx1", "rx2", "rx3", "rx4"], "placement" => ["c11", "c21", "c12", "c22"])))
 
 saddle = dict(
   "frame" => "z along the bore, origin at its centre",
@@ -59,22 +59,56 @@ saddle = dict(
     "measuredOn" => ["2026-11-20", "", "", "", ""]),
   "tx" => dict(
     "channels" => dict("name" => ["x", "z"], "maxCurrent_A" => [8.0, 8.0]),
-    "coils" => dict("channel" => ["x", "x", "z", "z"], "placement" => ["sx+", "sx-", "hz+", "hz-"],
+    "wiring" => dict("channel" => ["x", "x", "z", "z"], "placement" => ["sx+", "sx-", "hz+", "hz-"],
                     "factor" => [1.0, -1.0, 1.0, 1.0]),
     "responses" => dict(
       "x" => dict("kind" => "model", "resistance_Ohm" => 2.0, "inductance_H" => 1.5e-3, "gain_VperV" => 20.0),
       "z" => dict("kind" => "model", "resistance_Ohm" => 1.5, "inductance_H" => 0.8e-3, "gain_VperV" => 20.0))),
   "rx" => dict(
     "channels" => dict("name" => ["x"]),
-    "coils" => dict("channel" => ["x", "x"], "placement" => ["sx+", "sx-"], "factor" => [1.0, -1.0]),
+    "wiring" => dict("channel" => ["x", "x"], "placement" => ["sx+", "sx-"], "factor" => [1.0, -1.0]),
     "responses" => dict("x" => dict("f_Hz" => [100.0, 1000.0, 10000.0], "re" => [10.0, 9.9, 8.1],
                                     "im" => [0.0, -0.6, -4.2], "unit" => "V/V"))))
 
-coilSchema = loadSchema(schemaPath("mmr-coils", "0.1"))
-# a coil file has an id of its own; the coil systems embedded in the measurements below have none
+# A drive loop, two three-axis fluxgates and a scalar magnetometer: every axis is a placement at its own element.
+magnetometer = dict(
+  "frame" => "origin at the centre of the drive loop, z along its axis towards the sensor",
+  "name" => "drive loop with magnetometers",
+  "workingVolume" => dict("centre_m" => [0.0, 0.0, 0.04], "size_m" => [0.06, 0.06, 0.06]),
+  "parts" => dict(
+    "loop" => dict("type" => "coil", "outline" => dict("shape" => "circle", "diameter_m" => 0.1),
+      "winding" => dict("width_m" => 0.004, "height_m" => 0.01, "layers" => [4, 10], "turns" => 40.0)),
+    "fluxgate" => dict("type" => "magnetometer", "magnetometer" => dict(
+      "principle" => "fluxgate", "measures" => "component", "sensitivity_VperT" => 1.0e5, "range_T" => 1.0e-4,
+      "noise_TperSqrtHz" => 1.0e-11, "bandwidth_Hz" => 3000.0, "size_m" => [0.001, 0.001, 0.02],
+      "response" => dict("f_Hz" => [0.0, 1000.0, 3000.0], "re" => [1.0, 0.95, 0.5], "im" => [0.0, -0.22, -0.5]))),
+    "opm" => dict("type" => "magnetometer", "magnetometer" => dict(
+      "principle" => "opticallyPumped", "measures" => "magnitude", "sensitivity_VperT" => 1.0e6, "range_T" => 1.0e-4,
+      "noise_TperSqrtHz" => 1.0e-12, "bandwidth_Hz" => 400.0, "size_m" => [0.004, 0.004, 0.004]))),
+  "placements" => dict(
+    "name" => ["loop", "fg1y", "fg1x", "fg1z", "fg2x", "fg2y", "fg2z", "opm1"],
+    "part" => ["loop", fill("fluxgate", 6)..., "opm"],
+    "position_m" => [0.0 0.08 0.08 0.08 -0.08 -0.08 -0.08 0.0; 0.0 0.0 -0.015 0.015 -0.015 0.0 0.015 0.12; zeros(1, 8)],
+    "axis" => [0.0 0.0 1.0 0.0 1.0 0.0 0.0 0.0; 0.0 1.0 0.0 0.0 0.0 1.0 0.0 0.0; 1.0 0.0 0.0 1.0 0.0 0.0 1.0 1.0],
+    "x" => [1.0 0.0 0.0 1.0 0.0 0.0 1.0 1.0; 0.0 0.0 1.0 0.0 1.0 0.0 0.0 0.0; 0.0 1.0 0.0 0.0 0.0 1.0 0.0 0.0],
+    "sensitivity_VperT" => [NaN, NaN, 1.02e5, NaN, 1.02e5, NaN, NaN, NaN],
+    "measuredOn" => ["", "", "2026-12-15", "", "2026-12-15", "", "", ""]),
+  "tx" => dict(
+    "channels" => dict("name" => ["drive"], "maxCurrent_A" => [2.0]),
+    "wiring" => dict("channel" => ["drive"], "placement" => ["loop"])),
+  "rx" => dict(
+    "channels" => dict("name" => ["fg1x", "fg1y", "fg1z", "gradX", "opm"]),
+    "wiring" => dict("channel" => ["fg1x", "fg1y", "fg1z", "gradX", "gradX", "opm"],
+                     "placement" => ["fg1x", "fg1y", "fg1z", "fg1x", "fg2x", "opm1"],
+                     "factor" => [1.0, 1.0, 1.0, 1.0, -1.0, 1.0])))
+
+systemSchema = loadSchema(schemaPath("mmr-fieldsystem", "0.1"))
+# a field-system file has an id of its own; the field systems embedded in the measurements below have none
 fileId(name) = string(uuid5(UUID("3f2b9c1e-5a7d-4e6b-8c0f-1d2e3f4a5b6c"), name))
-writeSchemaFile(joinpath(DIR, "array4-coils.mmr"), coilSchema, merge(array4, dict("id" => fileId("array4-coils"))))
-writeSchemaFile(joinpath(DIR, "saddle-coils.mmr"), coilSchema, merge(saddle, dict("id" => fileId("saddle-coils"))))
+writeSchemaFile(joinpath(DIR, "array4-fieldsystem.mmr"), systemSchema, merge(array4, dict("id" => fileId("array4-fieldsystem"))))
+writeSchemaFile(joinpath(DIR, "saddle-fieldsystem.mmr"), systemSchema, merge(saddle, dict("id" => fileId("saddle-fieldsystem"))))
+
+writeSchemaFile(joinpath(DIR, "magnetometer-fieldsystem.mmr"), systemSchema, merge(magnetometer, dict("id" => fileId("magnetometer-fieldsystem"))))
 
 # ------------------------------------------------------------------------------------------ sensor designs
 
@@ -198,4 +232,4 @@ synthetic(joinpath(DIR, "magnetoelastic-array4.mmr"); id = "c3e9b0a4-5f2d-4c8e-b
   notes = "Synthetic example: an invented magnetoelastic strip 3 cm above the 2 x 2 array; the received " *
           "signals are a damped sinusoid at its fundamental plus noise, not a field simulation.")
 
-println("written: array4-coils.mmr, saddle-coils.mmr, lc-array4.mmr, magnetoelastic-array4.mmr")
+println("written: array4-fieldsystem.mmr, saddle-fieldsystem.mmr, magnetometer-fieldsystem.mmr, lc-array4.mmr, magnetoelastic-array4.mmr")

@@ -1,4 +1,4 @@
-# From part to channel (chapter 5.2 to 5.4), with the 2 × 2 array of array4.coils.toml: one part placed four
+# From part to channel (chapter 5.2 to 5.4), with the 2 × 2 array of array4-fieldsystem.mmr: one part placed four
 # times, one transmit channel per placement, and a measurement referring to the channels by row.
 import numpy as np
 
